@@ -437,7 +437,7 @@ export default function App() {
       columnStyles = {
         0: { cellWidth: 14 },  // DATA
         1: { cellWidth: 7 },   // PROJ
-        2: { cellWidth: 62, halign: 'left' },  // SERVIÇO - maior
+        2: { cellWidth: 72, halign: 'left' },  // SERVIÇO - ocupa todo espaço
         3: { cellWidth: 7 },   // MOD
         4: { cellWidth: 16 },  // CLASSE
         5: { cellWidth: 9 },   // CL CALC
@@ -496,7 +496,7 @@ export default function App() {
       columnStyles = {
         0: { cellWidth: 14 },  // DATA
         1: { cellWidth: 7 },   // PROJ
-        2: { cellWidth: 48, halign: 'left' },  // SERVIÇO - maior
+        2: { cellWidth: 56, halign: 'left' },  // SERVIÇO - ocupa todo espaço
         3: { cellWidth: 7 },   // MOD
         4: { cellWidth: 15 },  // CLASSE
         5: { cellWidth: 8 },   // CL CALC
@@ -687,7 +687,7 @@ export default function App() {
         colStyles = {
           0: { cellWidth: 14 },  // DATA
           1: { cellWidth: 7 },   // PROJ
-          2: { cellWidth: 62, halign: 'left' },  // SERVIÇO - maior
+          2: { cellWidth: 72, halign: 'left' },  // SERVIÇO - ocupa todo espaço
           3: { cellWidth: 7 },   // MOD
           4: { cellWidth: 16 },  // CLASSE
           5: { cellWidth: 9 },   // CL CALC
@@ -746,7 +746,7 @@ export default function App() {
         colStyles = {
           0: { cellWidth: 14 },  // DATA
           1: { cellWidth: 7 },   // PROJ
-          2: { cellWidth: 48, halign: 'left' },  // SERVIÇO - maior
+          2: { cellWidth: 56, halign: 'left' },  // SERVIÇO - ocupa todo espaço
           3: { cellWidth: 7 },   // MOD
           4: { cellWidth: 15 },  // CLASSE
           5: { cellWidth: 8 },   // CL CALC
@@ -902,6 +902,10 @@ export default function App() {
         pagar: filters.pagar
       });
 
+      if (filters.coordenador) {
+        params.append('coordenador', filters.coordenador);
+      }
+
       const response = await fetch(`${API_URL}/api/premio?${params}`);
       if (!response.ok) {
         throw new Error('Erro ao buscar dados');
@@ -945,15 +949,18 @@ export default function App() {
 
     const wb = XLSX.utils.book_new();
     
+    // Calcular total geral
+    const totalGeral = contabilidadeData.reduce((sum, row) => sum + row.total, 0);
+    
     const wsData = [
       ['CNPJ', 'MATRICULA', 'CPF_PRIME', 'CARGO', 'COLABORADOR', 'VERBA', 'Soma de TOTAL']
     ];
 
     contabilidadeData.forEach(row => {
       wsData.push([
-        row.cnpj,
-        row.matricula,
-        row.cpf,
+        String(row.cnpj || ''),      // Forçar como texto
+        String(row.matricula || ''), // Forçar como texto
+        String(row.cpf || ''),       // Forçar como texto
         row.cargo,
         row.colaborador,
         row.verba,
@@ -961,14 +968,35 @@ export default function App() {
       ]);
     });
 
+    // Linha de total
+    wsData.push([
+      '', '', '', '', 'TOTAL GERAL', '', totalGeral
+    ]);
+
     const ws = XLSX.utils.aoa_to_sheet(wsData);
     
-    // Formatar a coluna de total como moeda
+    // Formatar colunas CNPJ, MATRICULA e CPF_PRIME como texto (para não perder zeros)
     const range = XLSX.utils.decode_range(ws['!ref']);
     for (let R = 1; R <= range.e.r; R++) {
-      const cell = ws[XLSX.utils.encode_cell({r: R, c: 6})];
-      if (cell && typeof cell.v === 'number') {
-        cell.z = '"R$" #,##0.00';
+      // Coluna CNPJ (0)
+      const cellCnpj = ws[XLSX.utils.encode_cell({r: R, c: 0})];
+      if (cellCnpj) {
+        cellCnpj.t = 's'; // tipo string/texto
+      }
+      // Coluna MATRICULA (1)
+      const cellMatricula = ws[XLSX.utils.encode_cell({r: R, c: 1})];
+      if (cellMatricula) {
+        cellMatricula.t = 's';
+      }
+      // Coluna CPF_PRIME (2)
+      const cellCpf = ws[XLSX.utils.encode_cell({r: R, c: 2})];
+      if (cellCpf) {
+        cellCpf.t = 's';
+      }
+      // Coluna Soma de TOTAL (6) - formatar como moeda
+      const cellTotal = ws[XLSX.utils.encode_cell({r: R, c: 6})];
+      if (cellTotal && typeof cellTotal.v === 'number') {
+        cellTotal.z = '"R$" #,##0.00';
       }
     }
 
@@ -1541,6 +1569,23 @@ export default function App() {
                           <option value="">Selecione</option>
                           {filterOptions.pagars.map((pagar, i) => (
                             <option key={i} value={pagar}>{pagar}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Filtro Coordenador - linha separada */}
+                    <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">COORDENADOR (opcional)</label>
+                        <select
+                          value={filters.coordenador}
+                          onChange={(e) => setFilters({...filters, coordenador: e.target.value})}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                        >
+                          <option value="">Todos os coordenadores</option>
+                          {filterOptions.coordenadores.map((coord, i) => (
+                            <option key={i} value={coord}>{coord}</option>
                           ))}
                         </select>
                       </div>
