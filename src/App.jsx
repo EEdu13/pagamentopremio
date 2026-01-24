@@ -401,16 +401,16 @@ export default function App() {
         reg.mod || '',
         reg.classe || '',
         reg.classeCalculo || '',
-        reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+        typeof reg.producao === 'number' ? reg.producao.toFixed(3).replace('.', ',') : '0,000',
         reg.unProducao || '',
         reg.metaBatida || '',
-        reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+        typeof reg.qtde === 'number' ? reg.qtde.toFixed(2).replace('.', ',') : '0,00',
         reg.unPgto || '',
-        reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
-        reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+        `R$ ${(typeof reg.tarifa === 'number' ? reg.tarifa : 0).toFixed(2).replace('.', ',')}`,
+        `R$ ${(typeof reg.total === 'number' ? reg.total : 0).toFixed(2).replace('.', ',')}`
       ]);
 
-      const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+      const totalStyle = { fontStyle: 'bold' };
       tableData.push([
         { content: 'Total Geral', styles: totalStyle },
         { content: '', styles: totalStyle },
@@ -435,10 +435,10 @@ export default function App() {
       columnStyles = {
         0: { cellWidth: 15 },  // DATA
         1: { cellWidth: 8 },   // PROJ
-        2: { cellWidth: 52, halign: 'left' },  // SERVIÇO - esquerda
+        2: { cellWidth: 50, halign: 'left' },  // SERVIÇO - esquerda
         3: { cellWidth: 8 },   // MOD
-        4: { cellWidth: 16 },  // CLASSE
-        5: { cellWidth: 12 },  // CL CALC
+        4: { cellWidth: 18 },  // CLASSE
+        5: { cellWidth: 10 },  // CL CALC
         6: { cellWidth: 14, halign: 'right' },  // PROD
         7: { cellWidth: 8 },   // UN PD
         8: { cellWidth: 12 },  // META_BATIDA
@@ -456,18 +456,18 @@ export default function App() {
         reg.mod || '',
         reg.classe || '',
         reg.classeCalculo || '',
-        reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+        typeof reg.producao === 'number' ? reg.producao.toFixed(3).replace('.', ',') : '0,000',
         reg.unProducao || '',
         getMetaGatilho(reg),
         reg.arremate || '',
         reg.metaBatida || '',
-        reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+        typeof reg.qtde === 'number' ? reg.qtde.toFixed(2).replace('.', ',') : '0,00',
         reg.unPgto || '',
-        reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
-        reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+        `R$ ${(typeof reg.tarifa === 'number' ? reg.tarifa : 0).toFixed(2).replace('.', ',')}`,
+        `R$ ${(typeof reg.total === 'number' ? reg.total : 0).toFixed(2).replace('.', ',')}`
       ]);
 
-      const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+      const totalStyle = { fontStyle: 'bold' };
       tableData.push([
         { content: 'Total Geral', styles: totalStyle },
         { content: '', styles: totalStyle },
@@ -494,19 +494,19 @@ export default function App() {
       columnStyles = {
         0: { cellWidth: 15 },  // DATA
         1: { cellWidth: 7 },   // PROJ
-        2: { cellWidth: 46, halign: 'left' },  // SERVIÇO - esquerda
+        2: { cellWidth: 38, halign: 'left' },  // SERVIÇO - esquerda
         3: { cellWidth: 7 },   // MOD
-        4: { cellWidth: 15 },  // CLASSE
-        5: { cellWidth: 12 },  // CL CALC
+        4: { cellWidth: 16 },  // CLASSE
+        5: { cellWidth: 8 },   // CL CALC - apertado
         6: { cellWidth: 12, halign: 'right' },  // PROD
         7: { cellWidth: 6 },   // UN PD
-        8: { cellWidth: 14 },  // META_GATILHO
-        9: { cellWidth: 15 },  // ARREMATE
+        8: { cellWidth: 20 },  // META_GATILHO - maior para CONDICIONADA
+        9: { cellWidth: 13 },  // ARREMATE
         10: { cellWidth: 9 },  // META_BATIDA
         11: { cellWidth: 10, halign: 'right' }, // QTDE PG
         12: { cellWidth: 6 },  // UN PG
         13: { cellWidth: 14, halign: 'right' }, // TARIFA
-        14: { cellWidth: 16, halign: 'right' }  // TOTAL
+        14: { cellWidth: 17, halign: 'right' }  // TOTAL
       };
     }
 
@@ -654,16 +654,16 @@ export default function App() {
           reg.mod || '',
           reg.classe || '',
           reg.classeCalculo || '',
-          reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+          typeof reg.producao === 'number' ? reg.producao.toFixed(3).replace('.', ',') : '0,000',
           reg.unProducao || '',
           reg.metaBatida || '',
-          reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+          typeof reg.qtde === 'number' ? reg.qtde.toFixed(2).replace('.', ',') : '0,00',
           reg.unPgto || '',
-          reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
-          reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+          `R$ ${(typeof reg.tarifa === 'number' ? reg.tarifa : 0).toFixed(2).replace('.', ',')}`,
+          `R$ ${(typeof reg.total === 'number' ? reg.total : 0).toFixed(2).replace('.', ',')}`
         ]);
 
-        const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+        const totalStyle = { fontStyle: 'bold' };
         tableData.push([
           { content: 'Total Geral', styles: totalStyle },
           { content: '', styles: totalStyle },
@@ -688,10 +688,10 @@ export default function App() {
         colStyles = {
           0: { cellWidth: 15 },  // DATA
           1: { cellWidth: 8 },   // PROJ
-          2: { cellWidth: 52, halign: 'left' },  // SERVIÇO - esquerda
+          2: { cellWidth: 50, halign: 'left' },  // SERVIÇO - esquerda
           3: { cellWidth: 8 },   // MOD
-          4: { cellWidth: 16 },  // CLASSE
-          5: { cellWidth: 12 },  // CL CALC
+          4: { cellWidth: 18 },  // CLASSE
+          5: { cellWidth: 10 },  // CL CALC
           6: { cellWidth: 14, halign: 'right' },  // PROD
           7: { cellWidth: 8 },   // UN PD
           8: { cellWidth: 12 },  // META_BATIDA
@@ -709,18 +709,18 @@ export default function App() {
           reg.mod || '',
           reg.classe || '',
           reg.classeCalculo || '',
-          reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+          typeof reg.producao === 'number' ? reg.producao.toFixed(3).replace('.', ',') : '0,000',
           reg.unProducao || '',
           getMetaGatilho(reg),
           reg.arremate || '',
           reg.metaBatida || '',
-          reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+          typeof reg.qtde === 'number' ? reg.qtde.toFixed(2).replace('.', ',') : '0,00',
           reg.unPgto || '',
-          reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
-          reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+          `R$ ${(typeof reg.tarifa === 'number' ? reg.tarifa : 0).toFixed(2).replace('.', ',')}`,
+          `R$ ${(typeof reg.total === 'number' ? reg.total : 0).toFixed(2).replace('.', ',')}`
         ]);
 
-        const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+        const totalStyle = { fontStyle: 'bold' };
         tableData.push([
           { content: 'Total Geral', styles: totalStyle },
           { content: '', styles: totalStyle },
@@ -747,19 +747,19 @@ export default function App() {
         colStyles = {
           0: { cellWidth: 15 },  // DATA
           1: { cellWidth: 7 },   // PROJ
-          2: { cellWidth: 46, halign: 'left' },  // SERVIÇO - esquerda
+          2: { cellWidth: 38, halign: 'left' },  // SERVIÇO - esquerda
           3: { cellWidth: 7 },   // MOD
-          4: { cellWidth: 15 },  // CLASSE
-          5: { cellWidth: 12 },  // CL CALC
+          4: { cellWidth: 16 },  // CLASSE
+          5: { cellWidth: 8 },   // CL CALC - apertado
           6: { cellWidth: 12, halign: 'right' },  // PROD
           7: { cellWidth: 6 },   // UN PD
-          8: { cellWidth: 14 },  // META_GATILHO
-          9: { cellWidth: 15 },  // ARREMATE
+          8: { cellWidth: 20 },  // META_GATILHO - maior para CONDICIONADA
+          9: { cellWidth: 13 },  // ARREMATE
           10: { cellWidth: 9 },  // META_BATIDA
           11: { cellWidth: 10, halign: 'right' }, // QTDE PG
           12: { cellWidth: 6 },  // UN PG
           13: { cellWidth: 14, halign: 'right' }, // TARIFA
-          14: { cellWidth: 16, halign: 'right' }  // TOTAL
+          14: { cellWidth: 17, halign: 'right' }  // TOTAL
         };
       }
 
@@ -1235,54 +1235,63 @@ export default function App() {
                   <table className="w-full text-xs">
                     <thead className="bg-gray-200">
                       <tr>
-                        <th className="p-1 text-left">DATA</th>
-                        <th className="p-1 text-left">PROJ.</th>
+                        <th className="p-1 text-center">DATA</th>
+                        <th className="p-1 text-center">PROJ.</th>
                         <th className="p-1 text-left">SERVIÇO</th>
-                        <th className="p-1 text-left">MOD.</th>
-                        <th className="p-1 text-left">CLASSE</th>
-                        <th className="p-1 text-left">CLASSE CALC.</th>
+                        <th className="p-1 text-center">MOD.</th>
+                        <th className="p-1 text-center">CLASSE</th>
+                        <th className="p-1 text-center">CL CALC</th>
                         <th className="p-1 text-right">PROD.</th>
-                        <th className="p-1 text-left">UN</th>
-                        <th className="p-1 text-right">META GAT.</th>
-                        <th className="p-1 text-left">ARREM.</th>
-                        <th className="p-1 text-left">META BAT.</th>
-                        <th className="p-1 text-right">QTDE</th>
-                        <th className="p-1 text-left">UN</th>
+                        <th className="p-1 text-center">UN PD</th>
+                        {!modeloAntigo && <th className="p-1 text-center">META GATILHO</th>}
+                        {!modeloAntigo && <th className="p-1 text-center">ARREMATE</th>}
+                        <th className="p-1 text-center">META BATIDA</th>
+                        <th className="p-1 text-right">QTDE PG</th>
+                        <th className="p-1 text-center">UN PG</th>
                         <th className="p-1 text-right">TARIFA</th>
                         <th className="p-1 text-right">TOTAL</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {previewReport.registros.map((reg, i) => (
-                        <tr key={i} className="border-b hover:bg-gray-50">
-                          <td className="p-1">{formatDateBR(reg.data)}</td>
-                          <td className="p-1">{reg.projeto}</td>
-                          <td className="p-1">{reg.servico}</td>
-                          <td className="p-1">{reg.mod}</td>
-                          <td className="p-1">{reg.classe}</td>
-                          <td className="p-1">{reg.classeCalculo}</td>
-                          <td className="p-1 text-right">{reg.producao?.toFixed(3).replace('.', ',')}</td>
-                          <td className="p-1">{reg.unProducao}</td>
-                          <td className="p-1 text-right">{typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : reg.metaGatilho}</td>
-                          <td className="p-1">{reg.arremate}</td>
-                          <td className="p-1">{reg.metaBatida}</td>
-                          <td className="p-1 text-right">{reg.qtde?.toFixed(2).replace('.', ',')}</td>
-                          <td className="p-1">{reg.unPgto}</td>
-                          <td className="p-1 text-right">{reg.tarifa?.toFixed(2).replace('.', ',')}</td>
-                          <td className="p-1 text-right">{reg.total?.toFixed(2).replace('.', ',')}</td>
-                        </tr>
-                      ))}
-                      <tr className="bg-indigo-100 font-bold">
-                        <td colSpan="6" className="p-1">Total Geral</td>
-                        <td className="p-1 text-right">{previewReport.totalProducao?.toFixed(3).replace('.', ',')}</td>
+                      {previewReport.registros.map((reg, i) => {
+                        const getMetaGatilhoPreview = () => {
+                          const classe = (reg.classeCalculo || '').toUpperCase();
+                          if (classe === 'SP' || classe === 'LD') {
+                            return 'CONDICIONADA';
+                          }
+                          return typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : '0,00';
+                        };
+                        return (
+                          <tr key={i} className="border-b hover:bg-gray-50">
+                            <td className="p-1 text-center">{formatDateBR(reg.data)}</td>
+                            <td className="p-1 text-center">{reg.projeto}</td>
+                            <td className="p-1 text-left">{reg.servico}</td>
+                            <td className="p-1 text-center">{reg.mod}</td>
+                            <td className="p-1 text-center">{reg.classe}</td>
+                            <td className="p-1 text-center">{reg.classeCalculo}</td>
+                            <td className="p-1 text-right">{typeof reg.producao === 'number' ? reg.producao.toFixed(3).replace('.', ',') : '0,000'}</td>
+                            <td className="p-1 text-center">{reg.unProducao}</td>
+                            {!modeloAntigo && <td className="p-1 text-center">{getMetaGatilhoPreview()}</td>}
+                            {!modeloAntigo && <td className="p-1 text-center">{reg.arremate || ''}</td>}
+                            <td className="p-1 text-center">{reg.metaBatida}</td>
+                            <td className="p-1 text-right">{typeof reg.qtde === 'number' ? reg.qtde.toFixed(2).replace('.', ',') : '0,00'}</td>
+                            <td className="p-1 text-center">{reg.unPgto}</td>
+                            <td className="p-1 text-right">R$ {(typeof reg.tarifa === 'number' ? reg.tarifa : 0).toFixed(2).replace('.', ',')}</td>
+                            <td className="p-1 text-right">R$ {(typeof reg.total === 'number' ? reg.total : 0).toFixed(2).replace('.', ',')}</td>
+                          </tr>
+                        );
+                      })}
+                      <tr className="font-bold border-t-2 border-gray-400">
+                        <td colSpan={modeloAntigo ? 6 : 6} className="p-1">Total Geral</td>
+                        <td className="p-1 text-right">{previewReport.totalProducao?.toFixed(3).replace('.', ',') || '0,000'}</td>
+                        <td className="p-1"></td>
+                        {!modeloAntigo && <td className="p-1"></td>}
+                        {!modeloAntigo && <td className="p-1"></td>}
+                        <td className="p-1"></td>
+                        <td className="p-1 text-right">{previewReport.totalQtde?.toFixed(2).replace('.', ',') || '0,00'}</td>
                         <td className="p-1"></td>
                         <td className="p-1"></td>
-                        <td className="p-1"></td>
-                        <td className="p-1"></td>
-                        <td className="p-1 text-right">{previewReport.totalQtde?.toFixed(2).replace('.', ',')}</td>
-                        <td className="p-1"></td>
-                        <td className="p-1"></td>
-                        <td className="p-1 text-right">{previewReport.totalGeral?.toFixed(2).replace('.', ',')}</td>
+                        <td className="p-1 text-right">R$ {previewReport.totalGeral?.toFixed(2).replace('.', ',') || '0,00'}</td>
                       </tr>
                     </tbody>
                   </table>
