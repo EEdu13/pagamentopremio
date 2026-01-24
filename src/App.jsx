@@ -952,63 +952,48 @@ export default function App() {
     // Calcular total geral
     const totalGeral = contabilidadeData.reduce((sum, row) => sum + row.total, 0);
     
-    const wsData = [
-      ['CNPJ', 'MATRICULA', 'CPF_PRIME', 'CARGO', 'COLABORADOR', 'VERBA', 'Soma de TOTAL']
-    ];
-
-    contabilidadeData.forEach(row => {
-      wsData.push([
-        String(row.cnpj || ''),      // Forçar como texto
-        String(row.matricula || ''), // Forçar como texto
-        String(row.cpf || ''),       // Forçar como texto
-        row.cargo,
-        row.colaborador,
-        row.verba,
-        row.total
-      ]);
-    });
-
-    // Linha de total
-    wsData.push([
-      '', '', '', '', 'TOTAL GERAL', '', totalGeral
-    ]);
-
-    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    // Criar planilha vazia
+    const ws = {};
     
-    // Formatar colunas CNPJ, MATRICULA e CPF_PRIME como texto (para não perder zeros)
-    const range = XLSX.utils.decode_range(ws['!ref']);
-    for (let R = 1; R <= range.e.r; R++) {
-      // Coluna CNPJ (0)
-      const cellCnpj = ws[XLSX.utils.encode_cell({r: R, c: 0})];
-      if (cellCnpj) {
-        cellCnpj.t = 's'; // tipo string/texto
-      }
-      // Coluna MATRICULA (1)
-      const cellMatricula = ws[XLSX.utils.encode_cell({r: R, c: 1})];
-      if (cellMatricula) {
-        cellMatricula.t = 's';
-      }
-      // Coluna CPF_PRIME (2)
-      const cellCpf = ws[XLSX.utils.encode_cell({r: R, c: 2})];
-      if (cellCpf) {
-        cellCpf.t = 's';
-      }
-      // Coluna Soma de TOTAL (6) - formatar como moeda
-      const cellTotal = ws[XLSX.utils.encode_cell({r: R, c: 6})];
-      if (cellTotal && typeof cellTotal.v === 'number') {
-        cellTotal.z = '"R$" #,##0.00';
-      }
-    }
-
+    // Cabeçalho
+    ws['A1'] = { t: 's', v: 'CNPJ' };
+    ws['B1'] = { t: 's', v: 'MATRICULA' };
+    ws['C1'] = { t: 's', v: 'CPF_PRIME' };
+    ws['D1'] = { t: 's', v: 'CARGO' };
+    ws['E1'] = { t: 's', v: 'COLABORADOR' };
+    ws['F1'] = { t: 's', v: 'VERBA' };
+    ws['G1'] = { t: 's', v: 'Soma de TOTAL' };
+    
+    // Dados - garantir texto nas 3 primeiras colunas
+    contabilidadeData.forEach((row, index) => {
+      const rowNum = index + 2;
+      // CNPJ, MATRICULA, CPF_PRIME como TEXTO (t: 's', z: '@')
+      ws[`A${rowNum}`] = { t: 's', v: String(row.cnpj || ''), z: '@' };
+      ws[`B${rowNum}`] = { t: 's', v: String(row.matricula || ''), z: '@' };
+      ws[`C${rowNum}`] = { t: 's', v: String(row.cpf || ''), z: '@' };
+      ws[`D${rowNum}`] = { t: 's', v: row.cargo || '' };
+      ws[`E${rowNum}`] = { t: 's', v: row.colaborador || '' };
+      ws[`F${rowNum}`] = { t: 'n', v: row.verba };
+      ws[`G${rowNum}`] = { t: 'n', v: row.total, z: '"R$" #,##0.00' };
+    });
+    
+    // Linha de total
+    const totalRow = contabilidadeData.length + 2;
+    ws[`E${totalRow}`] = { t: 's', v: 'TOTAL GERAL' };
+    ws[`G${totalRow}`] = { t: 'n', v: totalGeral, z: '"R$" #,##0.00' };
+    
+    // Definir range da planilha
+    ws['!ref'] = `A1:G${totalRow}`;
+    
     // Ajustar largura das colunas
     ws['!cols'] = [
-      { wch: 18 },  // CNPJ
-      { wch: 10 },  // MATRICULA
+      { wch: 20 },  // CNPJ
+      { wch: 12 },  // MATRICULA
       { wch: 14 },  // CPF_PRIME
-      { wch: 25 },  // CARGO
-      { wch: 35 },  // COLABORADOR
+      { wch: 28 },  // CARGO
+      { wch: 38 },  // COLABORADOR
       { wch: 8 },   // VERBA
-      { wch: 15 }   // Soma de TOTAL
+      { wch: 16 }   // Soma de TOTAL
     ];
 
     XLSX.utils.book_append_sheet(wb, ws, 'Contabilidade');
