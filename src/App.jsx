@@ -17,19 +17,22 @@ export default function App() {
   const [credentials, setCredentials] = useState({ username: '', password: '' });
   
   const [logoBase64, setLogoBase64] = useState(null);
+  const [modeloAntigo, setModeloAntigo] = useState(false);
   const [filterOptions, setFilterOptions] = useState({
     empresas: [],
     cnpjs: [],
     rcts: [],
     competencias: [],
-    pagars: []
+    pagars: [],
+    coordenadores: []
   });
   const [filters, setFilters] = useState({
     empresa: '',
     cnpj: '',
     rct: '',
     competencia: '',
-    pagar: ''
+    pagar: '',
+    coordenador: ''
   });
   const [loadingFilters, setLoadingFilters] = useState(true);
   const [processing, setProcessing] = useState(false);
@@ -214,6 +217,10 @@ export default function App() {
         competencia: filters.competencia,
         pagar: filters.pagar
       });
+      
+      if (filters.coordenador) {
+        params.append('coordenador', filters.coordenador);
+      }
 
       const response = await fetch(`${API_URL}/api/premio?${params}`);
       
@@ -373,64 +380,139 @@ export default function App() {
     doc.text(report.cargo || '', 55, y);
     y += 5;
 
-    // Tabela com todas as colunas
-    const tableData = report.registros.map(reg => [
-      formatDateBR(reg.data),
-      reg.projeto || '',
-      reg.servico || '',
-      reg.mod || '',
-      reg.classe || '',
-      reg.classeCalculo || '',
-      reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
-      reg.unProducao || '',
-      typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : '',
-      reg.arremate || '',
-      reg.metaBatida || '',
-      reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
-      reg.unPgto || '',
-      reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
-      reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
-    ]);
+    // Função para verificar se é SP ou LD (mostrar CONDICIONADA)
+    const getMetaGatilho = (reg) => {
+      const classe = (reg.classeCalculo || '').toUpperCase();
+      if (classe === 'SP' || classe === 'LD') {
+        return 'CONDICIONADA';
+      }
+      return typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : '';
+    };
 
-    // Adiciona linha de Total Geral
-    const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
-    tableData.push([
-      { content: 'Total Geral', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: report.totalProducao.toFixed(3).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
-      { content: '', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: report.totalQtde.toFixed(2).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
-      { content: '', styles: totalStyle },
-      { content: '', styles: totalStyle },
-      { content: `R$ ${report.totalGeral.toFixed(2).replace('.', ',')}`, styles: { ...totalStyle, halign: 'right' } }
-    ]);
+    // Tabela - modelo novo (completo) ou antigo (sem arremate e meta gatilho)
+    let tableData, tableHead, columnStyles;
+    
+    if (modeloAntigo) {
+      // MODELO ANTIGO - sem ARREMATE e META GATILHO
+      tableData = report.registros.map(reg => [
+        formatDateBR(reg.data),
+        reg.projeto || '',
+        reg.servico || '',
+        reg.mod || '',
+        reg.classe || '',
+        reg.classeCalculo || '',
+        reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+        reg.unProducao || '',
+        reg.metaBatida || '',
+        reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+        reg.unPgto || '',
+        reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
+        reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+      ]);
+
+      const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+      tableData.push([
+        { content: 'Total Geral', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: report.totalProducao.toFixed(3).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: report.totalQtde.toFixed(2).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: `R$ ${report.totalGeral.toFixed(2).replace('.', ',')}`, styles: { ...totalStyle, halign: 'right' } }
+      ]);
+
+      tableHead = [[
+        'DATA', 'PROJ.', 'SERVIÇO', 'MOD.', 'CLASSE', 'CL\nCALC', 'PROD.', 'UN\nPD', 
+        'META\nBATIDA', 'QTDE\nPG', 'UN\nPG', 'TARIFA', 'TOTAL'
+      ]];
+
+      columnStyles = {
+        0: { cellWidth: 15 },  // DATA
+        1: { cellWidth: 8 },   // PROJ
+        2: { cellWidth: 52, halign: 'left' },  // SERVIÇO - esquerda
+        3: { cellWidth: 8 },   // MOD
+        4: { cellWidth: 16 },  // CLASSE
+        5: { cellWidth: 12 },  // CL CALC
+        6: { cellWidth: 14, halign: 'right' },  // PROD
+        7: { cellWidth: 8 },   // UN PD
+        8: { cellWidth: 12 },  // META_BATIDA
+        9: { cellWidth: 12, halign: 'right' }, // QTDE PG
+        10: { cellWidth: 8 },  // UN PG
+        11: { cellWidth: 16, halign: 'right' }, // TARIFA
+        12: { cellWidth: 23, halign: 'right' }  // TOTAL
+      };
+    } else {
+      // MODELO NOVO - completo
+      tableData = report.registros.map(reg => [
+        formatDateBR(reg.data),
+        reg.projeto || '',
+        reg.servico || '',
+        reg.mod || '',
+        reg.classe || '',
+        reg.classeCalculo || '',
+        reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+        reg.unProducao || '',
+        getMetaGatilho(reg),
+        reg.arremate || '',
+        reg.metaBatida || '',
+        reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+        reg.unPgto || '',
+        reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
+        reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+      ]);
+
+      const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+      tableData.push([
+        { content: 'Total Geral', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: report.totalProducao.toFixed(3).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: report.totalQtde.toFixed(2).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: `R$ ${report.totalGeral.toFixed(2).replace('.', ',')}`, styles: { ...totalStyle, halign: 'right' } }
+      ]);
+
+      tableHead = [[
+        'DATA', 'PROJ.', 'SERVIÇO', 'MOD.', 'CLASSE', 'CL\nCALC', 'PROD.', 'UN\nPD', 
+        'META\nGATILHO', 'ARREMATE', 'META\nBATIDA', 'QTDE\nPG', 'UN\nPG', 'TARIFA', 'TOTAL'
+      ]];
+
+      columnStyles = {
+        0: { cellWidth: 15 },  // DATA
+        1: { cellWidth: 7 },   // PROJ
+        2: { cellWidth: 46, halign: 'left' },  // SERVIÇO - esquerda
+        3: { cellWidth: 7 },   // MOD
+        4: { cellWidth: 15 },  // CLASSE
+        5: { cellWidth: 12 },  // CL CALC
+        6: { cellWidth: 12, halign: 'right' },  // PROD
+        7: { cellWidth: 6 },   // UN PD
+        8: { cellWidth: 14 },  // META_GATILHO
+        9: { cellWidth: 15 },  // ARREMATE
+        10: { cellWidth: 9 },  // META_BATIDA
+        11: { cellWidth: 10, halign: 'right' }, // QTDE PG
+        12: { cellWidth: 6 },  // UN PG
+        13: { cellWidth: 14, halign: 'right' }, // TARIFA
+        14: { cellWidth: 16, halign: 'right' }  // TOTAL
+      };
+    }
 
     doc.autoTable({
       startY: y,
-      head: [[
-        'DATA', 
-        'PROJ.', 
-        'SERVIÇO', 
-        'MOD.', 
-        'CLASSE', 
-        'CLASSE\nCALCULO', 
-        'PROD.', 
-        'UN\nPROD.', 
-        'META\nGATILHO', 
-        'ARREMATE', 
-        'META\nBATIDA', 
-        'QTD\nPGTO', 
-        'UN', 
-        'TARIFA', 
-        'TOTAL'
-      ]],
+      head: tableHead,
       body: tableData,
       theme: 'grid',
       styles: { 
@@ -458,23 +540,7 @@ export default function App() {
       alternateRowStyles: {
         fillColor: [245, 250, 255]
       },
-      columnStyles: {
-        0: { cellWidth: 15 },  // DATA
-        1: { cellWidth: 7 },   // PROJ
-        2: { cellWidth: 46 },  // SERVIÇO
-        3: { cellWidth: 7 },   // MOD
-        4: { cellWidth: 15 },  // CLASSE
-        5: { cellWidth: 12 },  // CLASSE_CALCULO
-        6: { cellWidth: 12, halign: 'right' },  // PROD
-        7: { cellWidth: 6 },   // UN_PROD
-        8: { cellWidth: 10, halign: 'right' },  // META_GATILHO
-        9: { cellWidth: 15 },  // ARREMATE
-        10: { cellWidth: 9 },  // META_BATIDA
-        11: { cellWidth: 10, halign: 'right' }, // QTDE_PGTO
-        12: { cellWidth: 6 },  // UN_PGTO
-        13: { cellWidth: 14, halign: 'right' }, // TARIFA
-        14: { cellWidth: 20, halign: 'right' }  // TOTAL
-      },
+      columnStyles: columnStyles,
       margin: { left: 3, right: 3 },
       tableWidth: pageWidth - 6
     });
@@ -567,64 +633,139 @@ export default function App() {
       doc.text(report.cargo || '', 55, y);
       y += 5;
 
-      // Tabela com todas as colunas
-      const tableData = report.registros.map(reg => [
-        formatDateBR(reg.data),
-        reg.projeto || '',
-        reg.servico || '',
-        reg.mod || '',
-        reg.classe || '',
-        reg.classeCalculo || '',
-        reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
-        reg.unProducao || '',
-        typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : '',
-        reg.arremate || '',
-        reg.metaBatida || '',
-        reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
-        reg.unPgto || '',
-        reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
-        reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
-      ]);
+      // Função para verificar se é SP ou LD (mostrar CONDICIONADA)
+      const getMetaGatilho = (reg) => {
+        const classe = (reg.classeCalculo || '').toUpperCase();
+        if (classe === 'SP' || classe === 'LD') {
+          return 'CONDICIONADA';
+        }
+        return typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : '';
+      };
 
-      // Adiciona linha de Total Geral
-      const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
-      tableData.push([
-        { content: 'Total Geral', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: report.totalProducao.toFixed(3).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
-        { content: '', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: report.totalQtde.toFixed(2).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
-        { content: '', styles: totalStyle },
-        { content: '', styles: totalStyle },
-        { content: `R$ ${report.totalGeral.toFixed(2).replace('.', ',')}`, styles: { ...totalStyle, halign: 'right' } }
-      ]);
+      // Tabela - modelo novo (completo) ou antigo (sem arremate e meta gatilho)
+      let tableData, tableHead, colStyles;
+      
+      if (modeloAntigo) {
+        // MODELO ANTIGO - sem ARREMATE e META GATILHO
+        tableData = report.registros.map(reg => [
+          formatDateBR(reg.data),
+          reg.projeto || '',
+          reg.servico || '',
+          reg.mod || '',
+          reg.classe || '',
+          reg.classeCalculo || '',
+          reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+          reg.unProducao || '',
+          reg.metaBatida || '',
+          reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+          reg.unPgto || '',
+          reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
+          reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+        ]);
+
+        const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+        tableData.push([
+          { content: 'Total Geral', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: report.totalProducao.toFixed(3).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: report.totalQtde.toFixed(2).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: `R$ ${report.totalGeral.toFixed(2).replace('.', ',')}`, styles: { ...totalStyle, halign: 'right' } }
+        ]);
+
+        tableHead = [[
+          'DATA', 'PROJ.', 'SERVIÇO', 'MOD.', 'CLASSE', 'CL\nCALC', 'PROD.', 'UN\nPD', 
+          'META\nBATIDA', 'QTDE\nPG', 'UN\nPG', 'TARIFA', 'TOTAL'
+        ]];
+
+        colStyles = {
+          0: { cellWidth: 15 },  // DATA
+          1: { cellWidth: 8 },   // PROJ
+          2: { cellWidth: 52, halign: 'left' },  // SERVIÇO - esquerda
+          3: { cellWidth: 8 },   // MOD
+          4: { cellWidth: 16 },  // CLASSE
+          5: { cellWidth: 12 },  // CL CALC
+          6: { cellWidth: 14, halign: 'right' },  // PROD
+          7: { cellWidth: 8 },   // UN PD
+          8: { cellWidth: 12 },  // META_BATIDA
+          9: { cellWidth: 12, halign: 'right' }, // QTDE PG
+          10: { cellWidth: 8 },  // UN PG
+          11: { cellWidth: 16, halign: 'right' }, // TARIFA
+          12: { cellWidth: 23, halign: 'right' }  // TOTAL
+        };
+      } else {
+        // MODELO NOVO - completo
+        tableData = report.registros.map(reg => [
+          formatDateBR(reg.data),
+          reg.projeto || '',
+          reg.servico || '',
+          reg.mod || '',
+          reg.classe || '',
+          reg.classeCalculo || '',
+          reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+          reg.unProducao || '',
+          getMetaGatilho(reg),
+          reg.arremate || '',
+          reg.metaBatida || '',
+          reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+          reg.unPgto || '',
+          reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
+          reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+        ]);
+
+        const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+        tableData.push([
+          { content: 'Total Geral', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: report.totalProducao.toFixed(3).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: report.totalQtde.toFixed(2).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+          { content: '', styles: totalStyle },
+          { content: '', styles: totalStyle },
+          { content: `R$ ${report.totalGeral.toFixed(2).replace('.', ',')}`, styles: { ...totalStyle, halign: 'right' } }
+        ]);
+
+        tableHead = [[
+          'DATA', 'PROJ.', 'SERVIÇO', 'MOD.', 'CLASSE', 'CL\nCALC', 'PROD.', 'UN\nPD', 
+          'META\nGATILHO', 'ARREMATE', 'META\nBATIDA', 'QTDE\nPG', 'UN\nPG', 'TARIFA', 'TOTAL'
+        ]];
+
+        colStyles = {
+          0: { cellWidth: 15 },  // DATA
+          1: { cellWidth: 7 },   // PROJ
+          2: { cellWidth: 46, halign: 'left' },  // SERVIÇO - esquerda
+          3: { cellWidth: 7 },   // MOD
+          4: { cellWidth: 15 },  // CLASSE
+          5: { cellWidth: 12 },  // CL CALC
+          6: { cellWidth: 12, halign: 'right' },  // PROD
+          7: { cellWidth: 6 },   // UN PD
+          8: { cellWidth: 14 },  // META_GATILHO
+          9: { cellWidth: 15 },  // ARREMATE
+          10: { cellWidth: 9 },  // META_BATIDA
+          11: { cellWidth: 10, halign: 'right' }, // QTDE PG
+          12: { cellWidth: 6 },  // UN PG
+          13: { cellWidth: 14, halign: 'right' }, // TARIFA
+          14: { cellWidth: 16, halign: 'right' }  // TOTAL
+        };
+      }
 
       doc.autoTable({
         startY: y,
-        head: [[
-          'DATA', 
-          'PROJ.', 
-          'SERVIÇO', 
-          'MOD.', 
-          'CLASSE', 
-          'CLASSE\nCALCULO', 
-          'PROD.', 
-          'UN\nPROD.', 
-          'META\nGATILHO', 
-          'ARREMATE', 
-          'META\nBATIDA', 
-          'QTD\nPGTO', 
-          'UN', 
-          'TARIFA', 
-          'TOTAL'
-        ]],
+        head: tableHead,
         body: tableData,
         theme: 'grid',
         styles: { 
@@ -652,23 +793,7 @@ export default function App() {
         alternateRowStyles: {
           fillColor: [245, 250, 255]
         },
-        columnStyles: {
-          0: { cellWidth: 15 },  // DATA
-          1: { cellWidth: 7 },   // PROJ
-          2: { cellWidth: 46 },  // SERVIÇO
-          3: { cellWidth: 7 },   // MOD
-          4: { cellWidth: 15 },  // CLASSE
-          5: { cellWidth: 12 },  // CLASSE_CALCULO
-          6: { cellWidth: 12, halign: 'right' },  // PROD
-          7: { cellWidth: 6 },   // UN_PROD
-          8: { cellWidth: 10, halign: 'right' },  // META_GATILHO
-          9: { cellWidth: 15 },  // ARREMATE
-          10: { cellWidth: 9 },  // META_BATIDA
-          11: { cellWidth: 10, halign: 'right' }, // QTDE_PGTO
-          12: { cellWidth: 6 },  // UN_PGTO
-          13: { cellWidth: 14, halign: 'right' }, // TARIFA
-          14: { cellWidth: 20, halign: 'right' }  // TOTAL
-        },
+        columnStyles: colStyles,
         margin: { left: 3, right: 3 },
         tableWidth: pageWidth - 6
       });
@@ -967,6 +1092,39 @@ export default function App() {
                       ))}
                     </select>
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">COORDENADOR (opcional)</label>
+                    <select
+                      value={filters.coordenador}
+                      onChange={(e) => setFilters({...filters, coordenador: e.target.value})}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                    >
+                      <option value="">Todos os coordenadores</option>
+                      {filterOptions.coordenadores.map((coord, i) => (
+                        <option key={i} value={coord}>{coord}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Toggle Modelo Antigo/Novo */}
+                <div className="mt-4 flex items-center gap-3">
+                  <label className="flex items-center cursor-pointer">
+                    <div className="relative">
+                      <input
+                        type="checkbox"
+                        checked={modeloAntigo}
+                        onChange={(e) => setModeloAntigo(e.target.checked)}
+                        className="sr-only"
+                      />
+                      <div className={`block w-14 h-8 rounded-full transition-colors ${modeloAntigo ? 'bg-orange-500' : 'bg-indigo-600'}`}></div>
+                      <div className={`dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform ${modeloAntigo ? 'translate-x-6' : ''}`}></div>
+                    </div>
+                    <span className="ml-3 text-sm font-medium text-gray-700">
+                      {modeloAntigo ? 'Modelo Antigo (sem Arremate e Meta Gatilho)' : 'Modelo Novo (completo)'}
+                    </span>
+                  </label>
                 </div>
 
                 <button

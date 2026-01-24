@@ -67,13 +67,15 @@ app.get('/api/filtros', async (req, res) => {
     const rcts = await pool.request().query(`SELECT DISTINCT RCT FROM PREMIO_PAGAMENTO WHERE RCT IS NOT NULL ORDER BY RCT`);
     const competencias = await pool.request().query(`SELECT DISTINCT COMPETENCIA FROM PREMIO_PAGAMENTO WHERE COMPETENCIA IS NOT NULL ORDER BY COMPETENCIA DESC`);
     const pagars = await pool.request().query(`SELECT DISTINCT PAGAR FROM PREMIO_PAGAMENTO WHERE PAGAR IS NOT NULL ORDER BY PAGAR`);
+    const coordenadores = await pool.request().query(`SELECT DISTINCT COORDENADOR FROM PREMIO_PAGAMENTO WHERE COORDENADOR IS NOT NULL ORDER BY COORDENADOR`);
     
     res.json({
       empresas: empresas.recordset.map(r => r.EMPRESA),
       cnpjs: cnpjs.recordset.map(r => r.CNPJ),
       rcts: rcts.recordset.map(r => r.RCT),
       competencias: competencias.recordset.map(r => r.COMPETENCIA),
-      pagars: pagars.recordset.map(r => r.PAGAR)
+      pagars: pagars.recordset.map(r => r.PAGAR),
+      coordenadores: coordenadores.recordset.map(r => r.COORDENADOR)
     });
   } catch (error) {
     console.error('Erro:', error);
@@ -84,28 +86,37 @@ app.get('/api/filtros', async (req, res) => {
 // Rota para buscar dados filtrados
 app.get('/api/premio', async (req, res) => {
   try {
-    const { empresa, cnpj, rct, competencia, pagar } = req.query;
+    const { empresa, cnpj, rct, competencia, pagar, coordenador } = req.query;
     
     if (!empresa || !cnpj || !rct || !competencia || !pagar) {
       return res.status(400).json({ error: 'Todos os filtros são obrigatórios' });
     }
     
     const pool = await getPool();
-    const result = await pool.request()
+    let query = `
+      SELECT * FROM PREMIO_PAGAMENTO
+      WHERE EMPRESA = @empresa
+        AND CNPJ = @cnpj
+        AND RCT = @rct
+        AND COMPETENCIA = @competencia
+        AND PAGAR = @pagar
+    `;
+    
+    const request = pool.request()
       .input('empresa', sql.VarChar, empresa)
       .input('cnpj', sql.VarChar, cnpj)
       .input('rct', sql.VarChar, rct)
       .input('competencia', sql.VarChar, competencia)
-      .input('pagar', sql.VarChar, pagar)
-      .query(`
-        SELECT * FROM PREMIO_PAGAMENTO
-        WHERE EMPRESA = @empresa
-          AND CNPJ = @cnpj
-          AND RCT = @rct
-          AND COMPETENCIA = @competencia
-          AND PAGAR = @pagar
-        ORDER BY COLABORADOR, DATA
-      `);
+      .input('pagar', sql.VarChar, pagar);
+    
+    if (coordenador) {
+      query += ` AND COORDENADOR = @coordenador`;
+      request.input('coordenador', sql.VarChar, coordenador);
+    }
+    
+    query += ` ORDER BY COLABORADOR, DATA`;
+    
+    const result = await request.query(query);
     
     res.json(result.recordset);
   } catch (error) {
