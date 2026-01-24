@@ -1,0 +1,1166 @@
+import React, { useState, useEffect } from 'react';
+import * as XLSX from 'xlsx';
+import { Database, Filter, FileDown, Download, Loader2, Eye, FileText, RefreshCw, LogIn, LogOut, User, Lock } from 'lucide-react';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+
+// Importar o logo
+import logoLarsil from '/logo_larsil.png?url';
+
+// URL da API (será Railway em produção)
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+export default function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [credentials, setCredentials] = useState({ username: '', password: '' });
+  
+  const [logoBase64, setLogoBase64] = useState(null);
+  const [filterOptions, setFilterOptions] = useState({
+    empresas: [],
+    cnpjs: [],
+    rcts: [],
+    competencias: [],
+    pagars: []
+  });
+  const [filters, setFilters] = useState({
+    empresa: '',
+    cnpj: '',
+    rct: '',
+    competencia: '',
+    pagar: ''
+  });
+  const [loadingFilters, setLoadingFilters] = useState(true);
+  const [processing, setProcessing] = useState(false);
+  const [reports, setReports] = useState([]);
+  const [previewReport, setPreviewReport] = useState(null);
+  const [apiStatus, setApiStatus] = useState('checking');
+
+  // Função de login
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginLoading(true);
+    setLoginError('');
+    
+    try {
+      const response = await fetch(`${API_URL}/api/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials)
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        setIsLoggedIn(true);
+        setLoginError('');
+      } else {
+        setLoginError(data.message || 'Credenciais inválidas');
+      }
+    } catch (error) {
+      setLoginError('Erro ao conectar com o servidor');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    setCredentials({ username: '', password: '' });
+    setReports([]);
+  };
+
+  // Carregar logo como base64 (PNG para manter transparência)
+  useEffect(() => {
+    const loadLogo = async () => {
+      try {
+        const response = await fetch(logoLarsil);
+        const blob = await response.blob();
+        
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 300;
+          const scale = maxWidth / img.width;
+          canvas.width = maxWidth;
+          canvas.height = img.height * scale;
+          
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          
+          const compressedBase64 = canvas.toDataURL('image/png');
+          setLogoBase64(compressedBase64);
+        };
+        img.src = URL.createObjectURL(blob);
+      } catch (error) {
+        console.log('Logo não encontrado:', error);
+      }
+    };
+    loadLogo();
+  }, []);
+
+  // Verificar status da API e carregar filtros
+  useEffect(() => {
+    const checkApiAndLoadFilters = async () => {
+      try {
+        // Verificar status da API
+        const statusResponse = await fetch(`${API_URL}/`);
+        if (statusResponse.ok) {
+          setApiStatus('connected');
+        } else {
+          setApiStatus('error');
+          return;
+        }
+
+        // Carregar opções de filtros
+        const filtersResponse = await fetch(`${API_URL}/api/filtros`);
+        if (filtersResponse.ok) {
+          const data = await filtersResponse.json();
+          setFilterOptions(data);
+        }
+      } catch (error) {
+        console.error('Erro ao conectar à API:', error);
+        setApiStatus('error');
+      } finally {
+        setLoadingFilters(false);
+      }
+    };
+
+    checkApiAndLoadFilters();
+  }, []);
+
+  const reloadFilters = async () => {
+    setLoadingFilters(true);
+    try {
+      const filtersResponse = await fetch(`${API_URL}/api/filtros`);
+      if (filtersResponse.ok) {
+        const data = await filtersResponse.json();
+        setFilterOptions(data);
+        setApiStatus('connected');
+      }
+    } catch (error) {
+      console.error('Erro ao recarregar filtros:', error);
+      setApiStatus('error');
+    } finally {
+      setLoadingFilters(false);
+    }
+  };
+
+  const parseNumber = (value) => {
+    if (typeof value === 'number') return value;
+    if (!value) return 0;
+    
+    let str = String(value).trim();
+    str = str.replace(/R\$|RS/g, '');
+    str = str.replace(/\s/g, '');
+    str = str.replace(/\./g, '');
+    str = str.replace(/,/g, '.');
+    
+    return parseFloat(str) || 0;
+  };
+
+  const normalizeValue = (value) => {
+    if (value === null || value === undefined) return '';
+    return String(value).trim();
+  };
+
+  // Formatar data para padrão brasileiro DD/MM/YYYY
+  const formatDateBR = (dateValue) => {
+    if (!dateValue) return '';
+    try {
+      let date;
+      if (typeof dateValue === 'string') {
+        // Se já está no formato ISO ou similar
+        if (dateValue.includes('T')) {
+          date = new Date(dateValue);
+        } else if (dateValue.includes('/')) {
+          // Já está em formato DD/MM/YYYY ou MM/DD/YYYY
+          return dateValue;
+        } else {
+          date = new Date(dateValue);
+        }
+      } else {
+        date = new Date(dateValue);
+      }
+      
+      if (isNaN(date.getTime())) return String(dateValue);
+      
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    } catch {
+      return String(dateValue);
+    }
+  };
+
+  const generateReports = async () => {
+    if (!filters.empresa || !filters.cnpj || !filters.rct || !filters.competencia || !filters.pagar) {
+      alert('Todos os 5 filtros são obrigatórios!');
+      return;
+    }
+
+    setProcessing(true);
+
+    try {
+      // Buscar dados filtrados da API
+      const params = new URLSearchParams({
+        empresa: filters.empresa,
+        cnpj: filters.cnpj,
+        rct: filters.rct,
+        competencia: filters.competencia,
+        pagar: filters.pagar
+      });
+
+      const response = await fetch(`${API_URL}/api/premio?${params}`);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Erro ao buscar dados');
+      }
+
+      const data = await response.json();
+
+      if (data.length === 0) {
+        alert('Nenhum registro encontrado com esses filtros!');
+        setProcessing(false);
+        return;
+      }
+
+      // Agrupar por colaborador (CPF)
+      const colaboradores = {};
+      
+      data.forEach(row => {
+        const cpf = normalizeValue(row.CPF);
+        if (!cpf) return;
+
+        if (!colaboradores[cpf]) {
+          colaboradores[cpf] = {
+            cpf: cpf,
+            nome: normalizeValue(row.COLABORADOR),
+            matricula: normalizeValue(row.MATRICULA),
+            cargo: normalizeValue(row.CARGO),
+            registros: []
+          };
+        }
+
+        const chave = [
+          row.DATA,
+          row.PROJETO,
+          row.SERVICO,
+          row.MOD,
+          row.CLASSE_CALCULO || row.CLASSE_PREMIO,
+          row.TARIFA,
+          row.META_GATILHO,
+          row.ARREMATE
+        ].join('|');
+
+        const existente = colaboradores[cpf].registros.find(r => r.chave === chave);
+        
+        if (existente) {
+          existente.qtde += parseNumber(row.QTDE_PGTO);
+          existente.producao += parseNumber(row.PRODUCAO);
+          existente.total += parseNumber(row.TOTAL);
+        } else {
+          colaboradores[cpf].registros.push({
+            chave: chave,
+            data: row.DATA,
+            projeto: normalizeValue(row.PROJETO),
+            servico: normalizeValue(row.SERVICO),
+            mod: normalizeValue(row.MOD),
+            classe: normalizeValue(row.CLASSE_PREMIO),
+            classeCalculo: normalizeValue(row.CLASSE_CALCULO),
+            producao: parseNumber(row.PRODUCAO),
+            unProducao: normalizeValue(row.UN_PRODUCAO),
+            metaGatilho: parseNumber(row.META_GATILHO),
+            arremate: normalizeValue(row.ARREMATE),
+            metaBatida: normalizeValue(row.META_BATIDA),
+            qtde: parseNumber(row.QTDE_PGTO),
+            unPgto: normalizeValue(row.UN_PGTO),
+            tarifa: parseNumber(row.TARIFA),
+            total: parseNumber(row.TOTAL)
+          });
+        }
+      });
+
+      const sortedColabs = Object.values(colaboradores).sort((a, b) => 
+        a.nome.localeCompare(b.nome)
+      );
+
+      const generatedReports = sortedColabs.map(colab => {
+        colab.registros.sort((a, b) => {
+          const dateA = new Date(a.data);
+          const dateB = new Date(b.data);
+          return dateA - dateB;
+        });
+
+        const totalQtde = colab.registros.reduce((sum, r) => sum + r.qtde, 0);
+        const totalProducao = colab.registros.reduce((sum, r) => sum + r.producao, 0);
+        const totalGeral = colab.registros.reduce((sum, r) => sum + r.total, 0);
+
+        return {
+          nome: colab.nome,
+          cpf: colab.cpf,
+          matricula: colab.matricula,
+          cargo: colab.cargo,
+          registros: colab.registros,
+          totalQtde: totalQtde,
+          totalProducao: totalProducao,
+          totalGeral: totalGeral
+        };
+      });
+
+      setReports(generatedReports);
+    } catch (error) {
+      alert('Erro ao gerar relatórios: ' + error.message);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const downloadPDF = (report) => {
+    const doc = new jsPDF('portrait', 'mm', 'a4');
+    const pageHeight = doc.internal.pageSize.height;
+    const pageWidth = doc.internal.pageSize.width;
+    
+    // Fundo azul claro para o header
+    doc.setFillColor(230, 242, 255);
+    doc.rect(0, 0, pageWidth, 38, 'F');
+    
+    // Info da empresa
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(50, 50, 50);
+    
+    const labelX = 5;
+    const valueX = 35;
+    
+    let y = 8;
+    doc.text('EMPRESA:', labelX, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(filters.empresa, valueX, y);
+    y += 5;
+    doc.setFont('helvetica', 'bold');
+    doc.text('CNPJ:', labelX, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(filters.cnpj, valueX, y);
+    y += 5;
+    doc.setFont('helvetica', 'bold');
+    doc.text('COMPETÊNCIA:', labelX, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(filters.competencia, valueX, y);
+    y += 7;
+    
+    // Info do colaborador
+    doc.setFont('helvetica', 'bold');
+    doc.text('MATRICULA:', labelX, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(report.matricula, valueX, y);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text(report.nome.toUpperCase(), 55, y);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.text('CPF:', 160, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(report.cpf, 170, y);
+    y += 4;
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'italic');
+    doc.text(report.cargo || '', 55, y);
+    y += 5;
+
+    // Tabela com todas as colunas
+    const tableData = report.registros.map(reg => [
+      formatDateBR(reg.data),
+      reg.projeto || '',
+      reg.servico || '',
+      reg.mod || '',
+      reg.classe || '',
+      reg.classeCalculo || '',
+      reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+      reg.unProducao || '',
+      typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : '',
+      reg.arremate || '',
+      reg.metaBatida || '',
+      reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+      reg.unPgto || '',
+      reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
+      reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+    ]);
+
+    // Adiciona linha de Total Geral
+    const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+    tableData.push([
+      { content: 'Total Geral', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: report.totalProducao.toFixed(3).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+      { content: '', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: report.totalQtde.toFixed(2).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+      { content: '', styles: totalStyle },
+      { content: '', styles: totalStyle },
+      { content: `R$ ${report.totalGeral.toFixed(2).replace('.', ',')}`, styles: { ...totalStyle, halign: 'right' } }
+    ]);
+
+    doc.autoTable({
+      startY: y,
+      head: [[
+        'DATA', 
+        'PROJ.', 
+        'SERVIÇO', 
+        'MOD.', 
+        'CLASSE', 
+        'CLASSE\nCALCULO', 
+        'PROD.', 
+        'UN\nPROD.', 
+        'META\nGATILHO', 
+        'ARREMATE', 
+        'META\nBATIDA', 
+        'QTD\nPGTO', 
+        'UN', 
+        'TARIFA', 
+        'TOTAL'
+      ]],
+      body: tableData,
+      theme: 'grid',
+      styles: { 
+        fontSize: 5,
+        cellPadding: 0.3,
+        textColor: [0, 0, 0],
+        lineColor: [100, 100, 100],
+        lineWidth: 0.1,
+        overflow: 'ellipsize',
+        halign: 'center',
+        valign: 'middle'
+      },
+      headStyles: { 
+        fillColor: [70, 130, 180],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        halign: 'center',
+        fontSize: 4,
+        cellPadding: 0.5,
+        overflow: 'linebreak'
+      },
+      bodyStyles: {
+        fillColor: [255, 255, 255]
+      },
+      alternateRowStyles: {
+        fillColor: [245, 250, 255]
+      },
+      columnStyles: {
+        0: { cellWidth: 15 },  // DATA
+        1: { cellWidth: 7 },   // PROJ
+        2: { cellWidth: 46 },  // SERVIÇO
+        3: { cellWidth: 7 },   // MOD
+        4: { cellWidth: 15 },  // CLASSE
+        5: { cellWidth: 12 },  // CLASSE_CALCULO
+        6: { cellWidth: 12, halign: 'right' },  // PROD
+        7: { cellWidth: 6 },   // UN_PROD
+        8: { cellWidth: 10, halign: 'right' },  // META_GATILHO
+        9: { cellWidth: 15 },  // ARREMATE
+        10: { cellWidth: 9 },  // META_BATIDA
+        11: { cellWidth: 10, halign: 'right' }, // QTDE_PGTO
+        12: { cellWidth: 6 },  // UN_PGTO
+        13: { cellWidth: 14, halign: 'right' }, // TARIFA
+        14: { cellWidth: 20, halign: 'right' }  // TOTAL
+      },
+      margin: { left: 3, right: 3 },
+      tableWidth: pageWidth - 6
+    });
+
+    // Campo de Data e Assinatura
+    const finalY = doc.lastAutoTable.finalY + 10;
+    
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(50, 50, 50);
+    
+    // Data
+    doc.text('Data: ____/____/________', 15, finalY);
+    
+    // Assinatura
+    doc.text('Assinatura: _____________________________________________', pageWidth / 2 - 20, finalY);
+
+    // Rodapé - SEMPRE no final da página
+    doc.setFillColor(255, 250, 230);
+    doc.rect(5, pageHeight - 18, pageWidth - 10, 14, 'F');
+    
+    doc.setFontSize(6);
+    doc.setFont('helvetica', 'italic');
+    doc.setTextColor(80, 80, 80);
+    
+    const disclaimer = 'O pagamento do prêmio de produtividade ocorre mediante o cumprimento da meta gatilho da classe TF; para as classes de liderança (LD) e supervisão (SP), o prêmio está condicionado exclusivamente ao desempenho dos colaboradores sob sua gestão.';
+    
+    const splitText = doc.splitTextToSize(disclaimer, 195);
+    
+    const footerY = pageHeight - 10;
+    doc.text(splitText, pageWidth / 2, footerY, { align: 'center' });
+
+    doc.save(`Premio_${report.nome.replace(/\s/g, '_')}_${filters.competencia}.pdf`);
+  };
+
+  const downloadAllPDFs = () => {
+    const doc = new jsPDF('portrait', 'mm', 'a4');
+    const pageHeight = doc.internal.pageSize.height;
+    const pageWidth = doc.internal.pageSize.width;
+
+    reports.forEach((report, index) => {
+      if (index > 0) {
+        doc.addPage();
+      }
+
+      // Fundo azul claro para o header
+      doc.setFillColor(230, 242, 255);
+      doc.rect(0, 0, pageWidth, 38, 'F');
+      
+      // Info da empresa
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(50, 50, 50);
+      
+      const labelX = 5;
+      const valueX = 35;
+      
+      let y = 8;
+      doc.text('EMPRESA:', labelX, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(filters.empresa, valueX, y);
+      y += 5;
+      doc.setFont('helvetica', 'bold');
+      doc.text('CNPJ:', labelX, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(filters.cnpj, valueX, y);
+      y += 5;
+      doc.setFont('helvetica', 'bold');
+      doc.text('COMPETÊNCIA:', labelX, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(filters.competencia, valueX, y);
+      y += 7;
+      
+      // Info do colaborador
+      doc.setFont('helvetica', 'bold');
+      doc.text('MATRICULA:', labelX, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(report.matricula, valueX, y);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text(report.nome.toUpperCase(), 55, y);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('CPF:', 160, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(report.cpf, 170, y);
+      y += 4;
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'italic');
+      doc.text(report.cargo || '', 55, y);
+      y += 5;
+
+      // Tabela com todas as colunas
+      const tableData = report.registros.map(reg => [
+        formatDateBR(reg.data),
+        reg.projeto || '',
+        reg.servico || '',
+        reg.mod || '',
+        reg.classe || '',
+        reg.classeCalculo || '',
+        reg.producao ? reg.producao.toFixed(3).replace('.', ',') : '',
+        reg.unProducao || '',
+        typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : '',
+        reg.arremate || '',
+        reg.metaBatida || '',
+        reg.qtde ? reg.qtde.toFixed(2).replace('.', ',') : '',
+        reg.unPgto || '',
+        reg.tarifa ? `R$ ${reg.tarifa.toFixed(2).replace('.', ',')}` : '',
+        reg.total ? `R$ ${reg.total.toFixed(2).replace('.', ',')}` : ''
+      ]);
+
+      // Adiciona linha de Total Geral
+      const totalStyle = { fontStyle: 'bold', fillColor: [200, 220, 255] };
+      tableData.push([
+        { content: 'Total Geral', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: report.totalProducao.toFixed(3).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: report.totalQtde.toFixed(2).replace('.', ','), styles: { ...totalStyle, halign: 'right' } },
+        { content: '', styles: totalStyle },
+        { content: '', styles: totalStyle },
+        { content: `R$ ${report.totalGeral.toFixed(2).replace('.', ',')}`, styles: { ...totalStyle, halign: 'right' } }
+      ]);
+
+      doc.autoTable({
+        startY: y,
+        head: [[
+          'DATA', 
+          'PROJ.', 
+          'SERVIÇO', 
+          'MOD.', 
+          'CLASSE', 
+          'CLASSE\nCALCULO', 
+          'PROD.', 
+          'UN\nPROD.', 
+          'META\nGATILHO', 
+          'ARREMATE', 
+          'META\nBATIDA', 
+          'QTD\nPGTO', 
+          'UN', 
+          'TARIFA', 
+          'TOTAL'
+        ]],
+        body: tableData,
+        theme: 'grid',
+        styles: { 
+          fontSize: 5,
+          cellPadding: 0.3,
+          textColor: [0, 0, 0],
+          lineColor: [100, 100, 100],
+          lineWidth: 0.1,
+          overflow: 'ellipsize',
+          halign: 'center',
+          valign: 'middle'
+        },
+        headStyles: { 
+          fillColor: [70, 130, 180],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          halign: 'center',
+          fontSize: 4,
+          cellPadding: 0.5,
+          overflow: 'linebreak'
+        },
+        bodyStyles: {
+          fillColor: [255, 255, 255]
+        },
+        alternateRowStyles: {
+          fillColor: [245, 250, 255]
+        },
+        columnStyles: {
+          0: { cellWidth: 15 },  // DATA
+          1: { cellWidth: 7 },   // PROJ
+          2: { cellWidth: 46 },  // SERVIÇO
+          3: { cellWidth: 7 },   // MOD
+          4: { cellWidth: 15 },  // CLASSE
+          5: { cellWidth: 12 },  // CLASSE_CALCULO
+          6: { cellWidth: 12, halign: 'right' },  // PROD
+          7: { cellWidth: 6 },   // UN_PROD
+          8: { cellWidth: 10, halign: 'right' },  // META_GATILHO
+          9: { cellWidth: 15 },  // ARREMATE
+          10: { cellWidth: 9 },  // META_BATIDA
+          11: { cellWidth: 10, halign: 'right' }, // QTDE_PGTO
+          12: { cellWidth: 6 },  // UN_PGTO
+          13: { cellWidth: 14, halign: 'right' }, // TARIFA
+          14: { cellWidth: 20, halign: 'right' }  // TOTAL
+        },
+        margin: { left: 3, right: 3 },
+        tableWidth: pageWidth - 6
+      });
+
+      // Campo de Data e Assinatura
+      const finalY = doc.lastAutoTable.finalY + 10;
+      
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(50, 50, 50);
+      
+      // Data
+      doc.text('Data: ____/____/________', 15, finalY);
+      
+      // Assinatura
+      doc.text('Assinatura: _____________________________________________', pageWidth / 2 - 20, finalY);
+
+      // Rodapé
+      doc.setFillColor(255, 250, 230);
+      doc.rect(5, pageHeight - 18, pageWidth - 10, 14, 'F');
+      
+      doc.setFontSize(6);
+      doc.setFont('helvetica', 'italic');
+      doc.setTextColor(80, 80, 80);
+      
+      const disclaimer = 'O pagamento do prêmio de produtividade ocorre mediante o cumprimento da meta gatilho da classe TF; para as classes de liderança (LD) e supervisão (SP), o prêmio está condicionado exclusivamente ao desempenho dos colaboradores sob sua gestão.';
+      
+      const splitText = doc.splitTextToSize(disclaimer, 195);
+      
+      const footerY = pageHeight - 10;
+      doc.text(splitText, pageWidth / 2, footerY, { align: 'center' });
+    });
+
+    doc.save(`Premios_${filters.competencia}_Todos.pdf`);
+  };
+
+  const downloadExcel = (report) => {
+    const wb = XLSX.utils.book_new();
+    
+    const wsData = [
+      [`EMPRESA: ${filters.empresa}`],
+      [`CNPJ: ${filters.cnpj}`],
+      [`RCT: ${filters.rct}`],
+      [`COMPETÊNCIA: ${filters.competencia}`],
+      [`MATRICULA: ${report.matricula}`],
+      [`NOME: ${report.nome.toUpperCase()}`],
+      [`CARGO: ${report.cargo}`],
+      [`CPF: ${report.cpf}`],
+      [],
+      ['DATA', 'PROJ.', 'SERVIÇO', 'MOD.', 'CLASSE', 'CLASSE_CALCULO', 'PRODUÇÃO', 'UN_PROD', 'META_GATILHO', 'ARREMATE', 'META_BATIDA', 'QTDE_PGTO', 'UN_PGTO', 'TARIFA', 'TOTAL']
+    ];
+
+    report.registros.forEach(reg => {
+      wsData.push([
+        formatDateBR(reg.data),
+        reg.projeto,
+        reg.servico,
+        reg.mod,
+        reg.classe,
+        reg.classeCalculo,
+        reg.producao,
+        reg.unProducao,
+        reg.metaGatilho,
+        reg.arremate,
+        reg.metaBatida,
+        reg.qtde,
+        reg.unPgto,
+        reg.tarifa,
+        reg.total
+      ]);
+    });
+
+    wsData.push([
+      'Total Geral', '', '', '', '', '', report.totalProducao, '', '', '', '', report.totalQtde, '', '', report.totalGeral
+    ]);
+
+    wsData.push([]);
+    wsData.push(['O pagamento do prêmio de produtividade ocorre mediante o cumprimento da meta gatilho da classe TF;']);
+    wsData.push(['para as classes de liderança (LD) e supervisão (SP), o prêmio está condicionado exclusivamente']);
+    wsData.push(['ao desempenho dos colaboradores sob sua gestão.']);
+
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    XLSX.utils.book_append_sheet(wb, ws, 'Relatório');
+    XLSX.writeFile(wb, `Premio_${report.nome.replace(/\s/g, '_')}_${filters.competencia}.xlsx`);
+  };
+
+  const downloadAllExcels = () => {
+    reports.forEach((report, index) => {
+      setTimeout(() => {
+        downloadExcel(report);
+      }, index * 300);
+    });
+  };
+
+  // Tela de Login
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+          <div className="text-center mb-8">
+            <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Database className="w-8 h-8 text-indigo-600" />
+            </div>
+            <h1 className="text-2xl font-bold text-gray-800">Sistema de Prêmios</h1>
+            <p className="text-gray-500 mt-2">Faça login para acessar</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                <User className="w-4 h-4 inline mr-2" />
+                Usuário
+              </label>
+              <input
+                type="text"
+                value={credentials.username}
+                onChange={(e) => setCredentials({...credentials, username: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                placeholder="Digite seu usuário"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                <Lock className="w-4 h-4 inline mr-2" />
+                Senha
+              </label>
+              <input
+                type="password"
+                value={credentials.password}
+                onChange={(e) => setCredentials({...credentials, password: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                placeholder="Digite sua senha"
+                required
+              />
+            </div>
+
+            {loginError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+                {loginError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loginLoading}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {loginLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Entrando...
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-5 h-5" />
+                  Entrar
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 md:p-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-2xl p-6 md:p-8">
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-3">
+              <Database className="w-10 h-10 text-indigo-600" />
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-800">Gerador de Relatórios de Prêmio</h1>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 text-gray-600 hover:text-red-600 transition-colors"
+            >
+              <LogOut className="w-5 h-5" />
+              Sair
+            </button>
+          </div>
+
+          {/* Status da Conexão */}
+          <div className="mb-6 p-4 rounded-lg flex items-center justify-between bg-gray-50 border">
+            <div className="flex items-center gap-3">
+              <div className={`w-3 h-3 rounded-full ${
+                apiStatus === 'connected' ? 'bg-green-500' : 
+                apiStatus === 'checking' ? 'bg-yellow-500 animate-pulse' : 
+                'bg-red-500'
+              }`}></div>
+              <span className="font-medium text-gray-700">
+                {apiStatus === 'connected' ? 'Conectado ao Azure SQL' : 
+                 apiStatus === 'checking' ? 'Verificando conexão...' : 
+                 'Erro na conexão com o servidor'}
+              </span>
+            </div>
+            <button
+              onClick={reloadFilters}
+              disabled={loadingFilters}
+              className="text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+            >
+              <RefreshCw className={`w-4 h-4 ${loadingFilters ? 'animate-spin' : ''}`} />
+              Atualizar
+            </button>
+          </div>
+
+          {/* Filtros */}
+          <div className="mb-8 p-6 bg-indigo-50 rounded-xl">
+            <div className="flex items-center gap-2 mb-4">
+              <Filter className="w-5 h-5 text-indigo-600" />
+              <h2 className="text-xl font-semibold text-gray-800">Filtros Obrigatórios</h2>
+            </div>
+            
+            {loadingFilters ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+                <span className="ml-3 text-gray-600">Carregando opções de filtros...</span>
+              </div>
+            ) : apiStatus === 'error' ? (
+              <div className="text-center py-8 text-red-600">
+                <p>Não foi possível conectar ao servidor.</p>
+                <p className="text-sm mt-2">Verifique se o backend está rodando em {API_URL}</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">EMPRESA</label>
+                    <select
+                      value={filters.empresa}
+                      onChange={(e) => setFilters({...filters, empresa: e.target.value})}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                    >
+                      <option value="">Selecione a empresa</option>
+                      {filterOptions.empresas.map((emp, i) => (
+                        <option key={i} value={emp}>{emp}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">CNPJ</label>
+                    <select
+                      value={filters.cnpj}
+                      onChange={(e) => setFilters({...filters, cnpj: e.target.value})}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                    >
+                      <option value="">Selecione o CNPJ</option>
+                      {filterOptions.cnpjs.map((cnpj, i) => (
+                        <option key={i} value={cnpj}>{cnpj}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">RCT</label>
+                    <select
+                      value={filters.rct}
+                      onChange={(e) => setFilters({...filters, rct: e.target.value})}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                    >
+                      <option value="">Selecione RCT</option>
+                      {filterOptions.rcts.map((rct, i) => (
+                        <option key={i} value={rct}>{rct}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">COMPETÊNCIA</label>
+                    <select
+                      value={filters.competencia}
+                      onChange={(e) => setFilters({...filters, competencia: e.target.value})}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                    >
+                      <option value="">Selecione a competência</option>
+                      {filterOptions.competencias.map((comp, i) => (
+                        <option key={i} value={comp}>{comp}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">PAGAR</label>
+                    <select
+                      value={filters.pagar}
+                      onChange={(e) => setFilters({...filters, pagar: e.target.value})}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                    >
+                      <option value="">Selecione tipo pagamento</option>
+                      {filterOptions.pagars.map((pagar, i) => (
+                        <option key={i} value={pagar}>{pagar}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  onClick={generateReports}
+                  disabled={processing || apiStatus !== 'connected'}
+                  className="mt-6 w-full bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {processing ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Gerando Relatórios...
+                    </>
+                  ) : (
+                    <>
+                      <FileDown className="w-5 h-5" />
+                      Gerar Relatórios
+                    </>
+                  )}
+                </button>
+              </>
+            )}
+          </div>
+
+          {reports.length > 0 && (
+            <div className="mt-8">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
+                <h2 className="text-xl font-semibold text-gray-800">
+                  {reports.length} Relatório{reports.length > 1 ? 's' : ''} Gerado{reports.length > 1 ? 's' : ''}
+                </h2>
+                <div className="flex gap-2">
+                  <button
+                    onClick={downloadAllPDFs}
+                    className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition flex items-center gap-2"
+                  >
+                    <FileText className="w-5 h-5" />
+                    Baixar Todos (PDF)
+                  </button>
+                  <button
+                    onClick={downloadAllExcels}
+                    className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition flex items-center gap-2"
+                  >
+                    <Download className="w-5 h-5" />
+                    Baixar Todos (Excel)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {reports.map((report, index) => (
+                  <div key={index} className="bg-gradient-to-br from-white to-gray-50 p-4 rounded-lg border border-gray-200 hover:shadow-lg transition">
+                    <div className="mb-3">
+                      <p className="font-semibold text-gray-800">{report.nome}</p>
+                      <p className="text-sm text-gray-600">CPF: {report.cpf}</p>
+                      <p className="text-sm text-indigo-600 font-semibold mt-1">
+                        Total: R$ {report.totalGeral.toFixed(2)}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setPreviewReport(report)}
+                        className="flex-1 bg-gray-600 text-white px-3 py-2 rounded-lg font-medium hover:bg-gray-700 transition flex items-center justify-center gap-1"
+                      >
+                        <Eye className="w-4 h-4" />
+                        Ver
+                      </button>
+                      <button
+                        onClick={() => downloadPDF(report)}
+                        className="flex-1 bg-red-600 text-white px-3 py-2 rounded-lg font-medium hover:bg-red-700 transition flex items-center justify-center gap-1"
+                      >
+                        <FileText className="w-4 h-4" />
+                        PDF
+                      </button>
+                      <button
+                        onClick={() => downloadExcel(report)}
+                        className="flex-1 bg-green-600 text-white px-3 py-2 rounded-lg font-medium hover:bg-green-700 transition flex items-center justify-center gap-1"
+                      >
+                        <FileDown className="w-4 h-4" />
+                        Excel
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {previewReport && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" onClick={() => setPreviewReport(null)}>
+              <div className="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-auto p-6" onClick={(e) => e.stopPropagation()}>
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h3 className="text-2xl font-bold text-gray-800">{previewReport.nome.toUpperCase()}</h3>
+                    <p className="text-sm text-gray-600 mt-1">CPF: {previewReport.cpf} | Matrícula: {previewReport.matricula}</p>
+                    <p className="text-sm text-gray-600">{previewReport.cargo}</p>
+                  </div>
+                  <button onClick={() => setPreviewReport(null)} className="text-gray-500 hover:text-gray-700 text-2xl">
+                    ✕
+                  </button>
+                </div>
+                
+                <div className="bg-gray-100 p-4 rounded-lg mb-4 text-sm">
+                  <p><strong>Empresa:</strong> {filters.empresa}</p>
+                  <p><strong>CNPJ:</strong> {filters.cnpj}</p>
+                  <p><strong>Competência:</strong> {filters.competencia}</p>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="bg-gray-200">
+                      <tr>
+                        <th className="p-1 text-left">DATA</th>
+                        <th className="p-1 text-left">PROJ.</th>
+                        <th className="p-1 text-left">SERVIÇO</th>
+                        <th className="p-1 text-left">MOD.</th>
+                        <th className="p-1 text-left">CLASSE</th>
+                        <th className="p-1 text-left">CLASSE CALC.</th>
+                        <th className="p-1 text-right">PROD.</th>
+                        <th className="p-1 text-left">UN</th>
+                        <th className="p-1 text-right">META GAT.</th>
+                        <th className="p-1 text-left">ARREM.</th>
+                        <th className="p-1 text-left">META BAT.</th>
+                        <th className="p-1 text-right">QTDE</th>
+                        <th className="p-1 text-left">UN</th>
+                        <th className="p-1 text-right">TARIFA</th>
+                        <th className="p-1 text-right">TOTAL</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {previewReport.registros.map((reg, i) => (
+                        <tr key={i} className="border-b hover:bg-gray-50">
+                          <td className="p-1">{formatDateBR(reg.data)}</td>
+                          <td className="p-1">{reg.projeto}</td>
+                          <td className="p-1">{reg.servico}</td>
+                          <td className="p-1">{reg.mod}</td>
+                          <td className="p-1">{reg.classe}</td>
+                          <td className="p-1">{reg.classeCalculo}</td>
+                          <td className="p-1 text-right">{reg.producao?.toFixed(3).replace('.', ',')}</td>
+                          <td className="p-1">{reg.unProducao}</td>
+                          <td className="p-1 text-right">{typeof reg.metaGatilho === 'number' ? reg.metaGatilho.toFixed(2).replace('.', ',') : reg.metaGatilho}</td>
+                          <td className="p-1">{reg.arremate}</td>
+                          <td className="p-1">{reg.metaBatida}</td>
+                          <td className="p-1 text-right">{reg.qtde?.toFixed(2).replace('.', ',')}</td>
+                          <td className="p-1">{reg.unPgto}</td>
+                          <td className="p-1 text-right">{reg.tarifa?.toFixed(2).replace('.', ',')}</td>
+                          <td className="p-1 text-right">{reg.total?.toFixed(2).replace('.', ',')}</td>
+                        </tr>
+                      ))}
+                      <tr className="bg-indigo-100 font-bold">
+                        <td colSpan="6" className="p-1">Total Geral</td>
+                        <td className="p-1 text-right">{previewReport.totalProducao?.toFixed(3).replace('.', ',')}</td>
+                        <td className="p-1"></td>
+                        <td className="p-1"></td>
+                        <td className="p-1"></td>
+                        <td className="p-1"></td>
+                        <td className="p-1 text-right">{previewReport.totalQtde?.toFixed(2).replace('.', ',')}</td>
+                        <td className="p-1"></td>
+                        <td className="p-1"></td>
+                        <td className="p-1 text-right">{previewReport.totalGeral?.toFixed(2).replace('.', ',')}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-4 p-4 bg-yellow-50 rounded-lg text-xs text-gray-700 italic">
+                  O pagamento do prêmio de produtividade ocorre mediante o cumprimento da meta gatilho da classe TF; 
+                  para as classes de liderança (LD) e supervisão (SP), o prêmio está condicionado exclusivamente 
+                  ao desempenho dos colaboradores sob sua gestão.
+                </div>
+
+                <div className="mt-4 flex gap-2 justify-end">
+                  <button
+                    onClick={() => downloadPDF(previewReport)}
+                    className="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition flex items-center gap-2"
+                  >
+                    <FileText className="w-4 h-4" />
+                    Baixar PDF
+                  </button>
+                  <button
+                    onClick={() => downloadExcel(previewReport)}
+                    className="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition flex items-center gap-2"
+                  >
+                    <FileDown className="w-4 h-4" />
+                    Baixar Excel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+        
+        <p className="text-center text-gray-500 text-sm mt-4">
+          Sistema de Geração de Relatórios de Prêmio de Produtividade - Conectado ao Azure SQL
+        </p>
+      </div>
+    </div>
+  );
+}
