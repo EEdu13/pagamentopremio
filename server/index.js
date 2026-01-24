@@ -1,11 +1,15 @@
 const express = require('express');
 const cors = require('cors');
 const sql = require('mssql');
+const path = require('path');
 require('dotenv').config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// Servir arquivos estáticos do frontend (build do Vite)
+app.use(express.static(path.join(__dirname, '../dist')));
 
 // Configuração do banco de dados Azure SQL
 const dbConfig = {
@@ -134,6 +138,11 @@ app.post('/api/login', (req, res) => {
   } else {
     res.status(401).json({ success: false, message: 'Usuário ou senha inválidos' });
   }
+});
+
+// Todas as outras rotas servem o frontend (SPA)
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../dist/index.html'));
 });
 
 const PORT = process.env.PORT || 3001;

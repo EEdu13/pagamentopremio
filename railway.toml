@@ -1,0 +1,9 @@
+[build]
+builder = "NIXPACKS"
+
+[build.env]
+NPM_CONFIG_PRODUCTION = "false"
+
+[deploy]
+buildCommand = "npm run railway-build"
+startCommand = "npm start"

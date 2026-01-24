@@ -7,8 +7,8 @@ import 'jspdf-autotable';
 // Importar o logo
 import logoLarsil from '/logo_larsil.png?url';
 
-// URL da API (será Railway em produção)
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+// URL da API (mesma origem em produção)
+const API_URL = import.meta.env.VITE_API_URL || '';
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
