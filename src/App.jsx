@@ -435,17 +435,17 @@ export default function App() {
       columnStyles = {
         0: { cellWidth: 15 },  // DATA
         1: { cellWidth: 8 },   // PROJ
-        2: { cellWidth: 50, halign: 'left' },  // SERVIÇO - esquerda
+        2: { cellWidth: 58, halign: 'left' },  // SERVIÇO - maior
         3: { cellWidth: 8 },   // MOD
-        4: { cellWidth: 18 },  // CLASSE
+        4: { cellWidth: 16 },  // CLASSE
         5: { cellWidth: 10 },  // CL CALC
         6: { cellWidth: 14, halign: 'right' },  // PROD
         7: { cellWidth: 8 },   // UN PD
         8: { cellWidth: 12 },  // META_BATIDA
         9: { cellWidth: 12, halign: 'right' }, // QTDE PG
         10: { cellWidth: 8 },  // UN PG
-        11: { cellWidth: 16, halign: 'right' }, // TARIFA
-        12: { cellWidth: 23, halign: 'right' }  // TOTAL
+        11: { cellWidth: 14, halign: 'right' }, // TARIFA
+        12: { cellWidth: 21, halign: 'right' }  // TOTAL
       };
     } else {
       // MODELO NOVO - completo
@@ -492,21 +492,21 @@ export default function App() {
       ]];
 
       columnStyles = {
-        0: { cellWidth: 15 },  // DATA
+        0: { cellWidth: 14 },  // DATA
         1: { cellWidth: 7 },   // PROJ
-        2: { cellWidth: 38, halign: 'left' },  // SERVIÇO - esquerda
+        2: { cellWidth: 44, halign: 'left' },  // SERVIÇO - maior
         3: { cellWidth: 7 },   // MOD
-        4: { cellWidth: 16 },  // CLASSE
-        5: { cellWidth: 8 },   // CL CALC - apertado
+        4: { cellWidth: 15 },  // CLASSE
+        5: { cellWidth: 8 },   // CL CALC
         6: { cellWidth: 12, halign: 'right' },  // PROD
         7: { cellWidth: 6 },   // UN PD
-        8: { cellWidth: 20 },  // META_GATILHO - maior para CONDICIONADA
-        9: { cellWidth: 13 },  // ARREMATE
+        8: { cellWidth: 20 },  // META_GATILHO - para CONDICIONADA
+        9: { cellWidth: 12 },  // ARREMATE
         10: { cellWidth: 9 },  // META_BATIDA
         11: { cellWidth: 10, halign: 'right' }, // QTDE PG
         12: { cellWidth: 6 },  // UN PG
-        13: { cellWidth: 14, halign: 'right' }, // TARIFA
-        14: { cellWidth: 17, halign: 'right' }  // TOTAL
+        13: { cellWidth: 12, halign: 'right' }, // TARIFA
+        14: { cellWidth: 16, halign: 'right' }  // TOTAL
       };
     }
 
@@ -558,10 +558,7 @@ export default function App() {
     // Assinatura
     doc.text('Assinatura: _____________________________________________', pageWidth / 2 - 20, finalY);
 
-    // Rodapé - SEMPRE no final da página
-    doc.setFillColor(255, 250, 230);
-    doc.rect(5, pageHeight - 18, pageWidth - 10, 14, 'F');
-    
+    // Rodapé - SEMPRE no final da página (sem fundo)
     doc.setFontSize(6);
     doc.setFont('helvetica', 'italic');
     doc.setTextColor(80, 80, 80);
@@ -688,17 +685,17 @@ export default function App() {
         colStyles = {
           0: { cellWidth: 15 },  // DATA
           1: { cellWidth: 8 },   // PROJ
-          2: { cellWidth: 50, halign: 'left' },  // SERVIÇO - esquerda
+          2: { cellWidth: 58, halign: 'left' },  // SERVIÇO - maior
           3: { cellWidth: 8 },   // MOD
-          4: { cellWidth: 18 },  // CLASSE
+          4: { cellWidth: 16 },  // CLASSE
           5: { cellWidth: 10 },  // CL CALC
           6: { cellWidth: 14, halign: 'right' },  // PROD
           7: { cellWidth: 8 },   // UN PD
           8: { cellWidth: 12 },  // META_BATIDA
           9: { cellWidth: 12, halign: 'right' }, // QTDE PG
           10: { cellWidth: 8 },  // UN PG
-          11: { cellWidth: 16, halign: 'right' }, // TARIFA
-          12: { cellWidth: 23, halign: 'right' }  // TOTAL
+          11: { cellWidth: 14, halign: 'right' }, // TARIFA
+          12: { cellWidth: 21, halign: 'right' }  // TOTAL
         };
       } else {
         // MODELO NOVO - completo
@@ -745,21 +742,21 @@ export default function App() {
         ]];
 
         colStyles = {
-          0: { cellWidth: 15 },  // DATA
+          0: { cellWidth: 14 },  // DATA
           1: { cellWidth: 7 },   // PROJ
-          2: { cellWidth: 38, halign: 'left' },  // SERVIÇO - esquerda
+          2: { cellWidth: 44, halign: 'left' },  // SERVIÇO - maior
           3: { cellWidth: 7 },   // MOD
-          4: { cellWidth: 16 },  // CLASSE
-          5: { cellWidth: 8 },   // CL CALC - apertado
+          4: { cellWidth: 15 },  // CLASSE
+          5: { cellWidth: 8 },   // CL CALC
           6: { cellWidth: 12, halign: 'right' },  // PROD
           7: { cellWidth: 6 },   // UN PD
-          8: { cellWidth: 20 },  // META_GATILHO - maior para CONDICIONADA
-          9: { cellWidth: 13 },  // ARREMATE
+          8: { cellWidth: 20 },  // META_GATILHO - para CONDICIONADA
+          9: { cellWidth: 12 },  // ARREMATE
           10: { cellWidth: 9 },  // META_BATIDA
           11: { cellWidth: 10, halign: 'right' }, // QTDE PG
           12: { cellWidth: 6 },  // UN PG
-          13: { cellWidth: 14, halign: 'right' }, // TARIFA
-          14: { cellWidth: 17, halign: 'right' }  // TOTAL
+          13: { cellWidth: 12, halign: 'right' }, // TARIFA
+          14: { cellWidth: 16, halign: 'right' }  // TOTAL
         };
       }
 
@@ -811,10 +808,7 @@ export default function App() {
       // Assinatura
       doc.text('Assinatura: _____________________________________________', pageWidth / 2 - 20, finalY);
 
-      // Rodapé
-      doc.setFillColor(255, 250, 230);
-      doc.rect(5, pageHeight - 18, pageWidth - 10, 14, 'F');
-      
+      // Rodapé (sem fundo)
       doc.setFontSize(6);
       doc.setFont('helvetica', 'italic');
       doc.setTextColor(80, 80, 80);
