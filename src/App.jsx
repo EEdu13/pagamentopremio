@@ -17,7 +17,9 @@ export default function App() {
   const [credentials, setCredentials] = useState({ username: '', password: '' });
   
   const [logoBase64, setLogoBase64] = useState(null);
+  const [activeTab, setActiveTab] = useState('premio'); // 'premio' ou 'contabilidade'
   const [modeloAntigo, setModeloAntigo] = useState(false);
+  const [contabilidadeData, setContabilidadeData] = useState([]);
   const [filterOptions, setFilterOptions] = useState({
     empresas: [],
     cnpjs: [],
@@ -433,19 +435,19 @@ export default function App() {
       ]];
 
       columnStyles = {
-        0: { cellWidth: 15 },  // DATA
-        1: { cellWidth: 8 },   // PROJ
-        2: { cellWidth: 58, halign: 'left' },  // SERVIÇO - maior
-        3: { cellWidth: 8 },   // MOD
+        0: { cellWidth: 14 },  // DATA
+        1: { cellWidth: 7 },   // PROJ
+        2: { cellWidth: 62, halign: 'left' },  // SERVIÇO - maior
+        3: { cellWidth: 7 },   // MOD
         4: { cellWidth: 16 },  // CLASSE
-        5: { cellWidth: 10 },  // CL CALC
-        6: { cellWidth: 14, halign: 'right' },  // PROD
-        7: { cellWidth: 8 },   // UN PD
-        8: { cellWidth: 12 },  // META_BATIDA
-        9: { cellWidth: 12, halign: 'right' }, // QTDE PG
-        10: { cellWidth: 8 },  // UN PG
-        11: { cellWidth: 14, halign: 'right' }, // TARIFA
-        12: { cellWidth: 21, halign: 'right' }  // TOTAL
+        5: { cellWidth: 9 },   // CL CALC
+        6: { cellWidth: 13, halign: 'right' },  // PROD
+        7: { cellWidth: 7 },   // UN PD
+        8: { cellWidth: 11 },  // META_BATIDA
+        9: { cellWidth: 11, halign: 'right' }, // QTDE PG
+        10: { cellWidth: 7 },  // UN PG
+        11: { cellWidth: 13, halign: 'right' }, // TARIFA
+        12: { cellWidth: 19, halign: 'right' }  // TOTAL
       };
     } else {
       // MODELO NOVO - completo
@@ -494,19 +496,19 @@ export default function App() {
       columnStyles = {
         0: { cellWidth: 14 },  // DATA
         1: { cellWidth: 7 },   // PROJ
-        2: { cellWidth: 44, halign: 'left' },  // SERVIÇO - maior
+        2: { cellWidth: 48, halign: 'left' },  // SERVIÇO - maior
         3: { cellWidth: 7 },   // MOD
         4: { cellWidth: 15 },  // CLASSE
         5: { cellWidth: 8 },   // CL CALC
         6: { cellWidth: 12, halign: 'right' },  // PROD
         7: { cellWidth: 6 },   // UN PD
-        8: { cellWidth: 20 },  // META_GATILHO - para CONDICIONADA
-        9: { cellWidth: 12 },  // ARREMATE
+        8: { cellWidth: 20 },  // META_GATILHO - CONDICIONADA
+        9: { cellWidth: 11 },  // ARREMATE
         10: { cellWidth: 9 },  // META_BATIDA
         11: { cellWidth: 10, halign: 'right' }, // QTDE PG
         12: { cellWidth: 6 },  // UN PG
-        13: { cellWidth: 12, halign: 'right' }, // TARIFA
-        14: { cellWidth: 16, halign: 'right' }  // TOTAL
+        13: { cellWidth: 11, halign: 'right' }, // TARIFA
+        14: { cellWidth: 14, halign: 'right' }  // TOTAL
       };
     }
 
@@ -541,8 +543,8 @@ export default function App() {
         fillColor: [245, 250, 255]
       },
       columnStyles: columnStyles,
-      margin: { left: 3, right: 3 },
-      tableWidth: pageWidth - 6
+      margin: { left: 2, right: 2 },
+      tableWidth: pageWidth - 4
     });
 
     // Campo de Data e Assinatura
@@ -683,19 +685,19 @@ export default function App() {
         ]];
 
         colStyles = {
-          0: { cellWidth: 15 },  // DATA
-          1: { cellWidth: 8 },   // PROJ
-          2: { cellWidth: 58, halign: 'left' },  // SERVIÇO - maior
-          3: { cellWidth: 8 },   // MOD
+          0: { cellWidth: 14 },  // DATA
+          1: { cellWidth: 7 },   // PROJ
+          2: { cellWidth: 62, halign: 'left' },  // SERVIÇO - maior
+          3: { cellWidth: 7 },   // MOD
           4: { cellWidth: 16 },  // CLASSE
-          5: { cellWidth: 10 },  // CL CALC
-          6: { cellWidth: 14, halign: 'right' },  // PROD
-          7: { cellWidth: 8 },   // UN PD
-          8: { cellWidth: 12 },  // META_BATIDA
-          9: { cellWidth: 12, halign: 'right' }, // QTDE PG
-          10: { cellWidth: 8 },  // UN PG
-          11: { cellWidth: 14, halign: 'right' }, // TARIFA
-          12: { cellWidth: 21, halign: 'right' }  // TOTAL
+          5: { cellWidth: 9 },   // CL CALC
+          6: { cellWidth: 13, halign: 'right' },  // PROD
+          7: { cellWidth: 7 },   // UN PD
+          8: { cellWidth: 11 },  // META_BATIDA
+          9: { cellWidth: 11, halign: 'right' }, // QTDE PG
+          10: { cellWidth: 7 },  // UN PG
+          11: { cellWidth: 13, halign: 'right' }, // TARIFA
+          12: { cellWidth: 19, halign: 'right' }  // TOTAL
         };
       } else {
         // MODELO NOVO - completo
@@ -744,19 +746,19 @@ export default function App() {
         colStyles = {
           0: { cellWidth: 14 },  // DATA
           1: { cellWidth: 7 },   // PROJ
-          2: { cellWidth: 44, halign: 'left' },  // SERVIÇO - maior
+          2: { cellWidth: 48, halign: 'left' },  // SERVIÇO - maior
           3: { cellWidth: 7 },   // MOD
           4: { cellWidth: 15 },  // CLASSE
           5: { cellWidth: 8 },   // CL CALC
           6: { cellWidth: 12, halign: 'right' },  // PROD
           7: { cellWidth: 6 },   // UN PD
-          8: { cellWidth: 20 },  // META_GATILHO - para CONDICIONADA
-          9: { cellWidth: 12 },  // ARREMATE
+          8: { cellWidth: 20 },  // META_GATILHO - CONDICIONADA
+          9: { cellWidth: 11 },  // ARREMATE
           10: { cellWidth: 9 },  // META_BATIDA
           11: { cellWidth: 10, halign: 'right' }, // QTDE PG
           12: { cellWidth: 6 },  // UN PG
-          13: { cellWidth: 12, halign: 'right' }, // TARIFA
-          14: { cellWidth: 16, halign: 'right' }  // TOTAL
+          13: { cellWidth: 11, halign: 'right' }, // TARIFA
+          14: { cellWidth: 14, halign: 'right' }  // TOTAL
         };
       }
 
@@ -791,8 +793,8 @@ export default function App() {
           fillColor: [245, 250, 255]
         },
         columnStyles: colStyles,
-        margin: { left: 3, right: 3 },
-        tableWidth: pageWidth - 6
+        margin: { left: 2, right: 2 },
+        tableWidth: pageWidth - 4
       });
 
       // Campo de Data e Assinatura
@@ -882,6 +884,109 @@ export default function App() {
     });
   };
 
+  // ============ FUNÇÕES DE CONTABILIDADE ============
+
+  const generateContabilidade = async () => {
+    if (!filters.empresa || !filters.cnpj || !filters.competencia || !filters.rct || !filters.pagar) {
+      alert('Por favor, preencha todos os filtros obrigatórios (Empresa, CNPJ, Competência, RCT e Pagar)');
+      return;
+    }
+
+    setProcessing(true);
+    try {
+      const params = new URLSearchParams({
+        empresa: filters.empresa,
+        cnpj: filters.cnpj,
+        competencia: filters.competencia,
+        rct: filters.rct,
+        pagar: filters.pagar
+      });
+
+      const response = await fetch(`${API_URL}/api/premio?${params}`);
+      if (!response.ok) {
+        throw new Error('Erro ao buscar dados');
+      }
+
+      const data = await response.json();
+      
+      // Agrupar por colaborador e somar totais
+      const grouped = {};
+      data.forEach(reg => {
+        const key = reg.CPF_PRIME;
+        if (!grouped[key]) {
+          grouped[key] = {
+            cnpj: reg.CNPJ,
+            matricula: reg.MATRICULA,
+            cpf: reg.CPF_PRIME,
+            cargo: reg.CARGO,
+            colaborador: reg.COLABORADOR,
+            verba: 325,
+            total: 0
+          };
+        }
+        grouped[key].total += reg.TOTAL || 0;
+      });
+
+      // Converter para array e ordenar por nome
+      const contabData = Object.values(grouped).sort((a, b) => 
+        a.colaborador.localeCompare(b.colaborador)
+      );
+
+      setContabilidadeData(contabData);
+    } catch (error) {
+      alert('Erro ao gerar relatório de contabilidade: ' + error.message);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const downloadContabilidadeExcel = () => {
+    if (contabilidadeData.length === 0) return;
+
+    const wb = XLSX.utils.book_new();
+    
+    const wsData = [
+      ['CNPJ', 'MATRICULA', 'CPF_PRIME', 'CARGO', 'COLABORADOR', 'VERBA', 'Soma de TOTAL']
+    ];
+
+    contabilidadeData.forEach(row => {
+      wsData.push([
+        row.cnpj,
+        row.matricula,
+        row.cpf,
+        row.cargo,
+        row.colaborador,
+        row.verba,
+        row.total
+      ]);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    
+    // Formatar a coluna de total como moeda
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = 1; R <= range.e.r; R++) {
+      const cell = ws[XLSX.utils.encode_cell({r: R, c: 6})];
+      if (cell && typeof cell.v === 'number') {
+        cell.z = '"R$" #,##0.00';
+      }
+    }
+
+    // Ajustar largura das colunas
+    ws['!cols'] = [
+      { wch: 18 },  // CNPJ
+      { wch: 10 },  // MATRICULA
+      { wch: 14 },  // CPF_PRIME
+      { wch: 25 },  // CARGO
+      { wch: 35 },  // COLABORADOR
+      { wch: 8 },   // VERBA
+      { wch: 15 }   // Soma de TOTAL
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Contabilidade');
+    XLSX.writeFile(wb, `Contabilidade_${filters.competencia}_${filters.cnpj.replace(/[\/\-\.]/g, '')}.xlsx`);
+  };
+
   // Tela de Login
   if (!isLoggedIn) {
     return (
@@ -959,10 +1064,10 @@ export default function App() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 md:p-8">
       <div className="max-w-6xl mx-auto">
         <div className="bg-white rounded-2xl shadow-2xl p-6 md:p-8">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
               <Database className="w-10 h-10 text-indigo-600" />
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-800">Gerador de Relatórios de Prêmio</h1>
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-800">Sistema de Relatórios</h1>
             </div>
             <button
               onClick={handleLogout}
@@ -970,6 +1075,32 @@ export default function App() {
             >
               <LogOut className="w-5 h-5" />
               Sair
+            </button>
+          </div>
+
+          {/* Abas de navegação */}
+          <div className="flex border-b border-gray-200 mb-6">
+            <button
+              onClick={() => setActiveTab('premio')}
+              className={`px-6 py-3 font-semibold text-sm transition-colors border-b-2 ${
+                activeTab === 'premio' 
+                  ? 'border-indigo-600 text-indigo-600 bg-indigo-50' 
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <FileText className="w-4 h-4 inline mr-2" />
+              Geração de Prêmio
+            </button>
+            <button
+              onClick={() => setActiveTab('contabilidade')}
+              className={`px-6 py-3 font-semibold text-sm transition-colors border-b-2 ${
+                activeTab === 'contabilidade' 
+                  ? 'border-green-600 text-green-600 bg-green-50' 
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <Download className="w-4 h-4 inline mr-2" />
+              Geração para Contabilidade
             </button>
           </div>
 
@@ -997,32 +1128,35 @@ export default function App() {
             </button>
           </div>
 
-          {/* Filtros */}
-          <div className="mb-8 p-6 bg-indigo-50 rounded-xl">
-            <div className="flex items-center gap-2 mb-4">
-              <Filter className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-xl font-semibold text-gray-800">Filtros Obrigatórios</h2>
-            </div>
-            
-            {loadingFilters ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-                <span className="ml-3 text-gray-600">Carregando opções de filtros...</span>
-              </div>
-            ) : apiStatus === 'error' ? (
-              <div className="text-center py-8 text-red-600">
-                <p>Não foi possível conectar ao servidor.</p>
-                <p className="text-sm mt-2">Verifique se o backend está rodando em {API_URL}</p>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">EMPRESA</label>
-                    <select
-                      value={filters.empresa}
-                      onChange={(e) => setFilters({...filters, empresa: e.target.value})}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+          {/* ========== ABA PRÊMIO ========== */}
+          {activeTab === 'premio' && (
+            <>
+              {/* Filtros */}
+              <div className="mb-8 p-6 bg-indigo-50 rounded-xl">
+                <div className="flex items-center gap-2 mb-4">
+                  <Filter className="w-5 h-5 text-indigo-600" />
+                  <h2 className="text-xl font-semibold text-gray-800">Filtros Obrigatórios</h2>
+                </div>
+                
+                {loadingFilters ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+                    <span className="ml-3 text-gray-600">Carregando opções de filtros...</span>
+                  </div>
+                ) : apiStatus === 'error' ? (
+                  <div className="text-center py-8 text-red-600">
+                    <p>Não foi possível conectar ao servidor.</p>
+                    <p className="text-sm mt-2">Verifique se o backend está rodando em {API_URL}</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">EMPRESA</label>
+                        <select
+                          value={filters.empresa}
+                          onChange={(e) => setFilters({...filters, empresa: e.target.value})}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
                     >
                       <option value="">Selecione a empresa</option>
                       {filterOptions.empresas.map((emp, i) => (
@@ -1315,6 +1449,177 @@ export default function App() {
                 </div>
               </div>
             </div>
+          )}
+            </>
+          )}
+
+          {/* ========== ABA CONTABILIDADE ========== */}
+          {activeTab === 'contabilidade' && (
+            <>
+              {/* Filtros Contabilidade */}
+              <div className="mb-8 p-6 bg-green-50 rounded-xl">
+                <div className="flex items-center gap-2 mb-4">
+                  <Filter className="w-5 h-5 text-green-600" />
+                  <h2 className="text-xl font-semibold text-gray-800">Filtros - Contabilidade</h2>
+                </div>
+                
+                {loadingFilters ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-8 h-8 animate-spin text-green-600" />
+                    <span className="ml-3 text-gray-600">Carregando opções de filtros...</span>
+                  </div>
+                ) : apiStatus === 'error' ? (
+                  <div className="text-center py-8 text-red-600">
+                    <p>Não foi possível conectar ao servidor.</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">EMPRESA</label>
+                        <select
+                          value={filters.empresa}
+                          onChange={(e) => setFilters({...filters, empresa: e.target.value})}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                        >
+                          <option value="">Selecione</option>
+                          {filterOptions.empresas.map((emp, i) => (
+                            <option key={i} value={emp}>{emp}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">CNPJ</label>
+                        <select
+                          value={filters.cnpj}
+                          onChange={(e) => setFilters({...filters, cnpj: e.target.value})}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                        >
+                          <option value="">Selecione</option>
+                          {filterOptions.cnpjs.map((cnpj, i) => (
+                            <option key={i} value={cnpj}>{cnpj}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">COMPETÊNCIA</label>
+                        <select
+                          value={filters.competencia}
+                          onChange={(e) => setFilters({...filters, competencia: e.target.value})}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                        >
+                          <option value="">Selecione</option>
+                          {filterOptions.competencias.map((comp, i) => (
+                            <option key={i} value={comp}>{comp}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">RCT</label>
+                        <select
+                          value={filters.rct}
+                          onChange={(e) => setFilters({...filters, rct: e.target.value})}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                        >
+                          <option value="">Selecione</option>
+                          {filterOptions.rcts.map((rct, i) => (
+                            <option key={i} value={rct}>{rct}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">PAGAR NA FOLHA</label>
+                        <select
+                          value={filters.pagar}
+                          onChange={(e) => setFilters({...filters, pagar: e.target.value})}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                        >
+                          <option value="">Selecione</option>
+                          {filterOptions.pagars.map((pagar, i) => (
+                            <option key={i} value={pagar}>{pagar}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={generateContabilidade}
+                      disabled={processing || apiStatus !== 'connected'}
+                      className="mt-6 w-full bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                      {processing ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          Gerando Relatório...
+                        </>
+                      ) : (
+                        <>
+                          <FileDown className="w-5 h-5" />
+                          Gerar Relatório para Contabilidade
+                        </>
+                      )}
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Resultados Contabilidade */}
+              {contabilidadeData.length > 0 && (
+                <div className="mt-8">
+                  <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
+                    <h2 className="text-xl font-semibold text-gray-800">
+                      {contabilidadeData.length} Colaborador{contabilidadeData.length > 1 ? 'es' : ''} Encontrado{contabilidadeData.length > 1 ? 's' : ''}
+                    </h2>
+                    <button
+                      onClick={downloadContabilidadeExcel}
+                      className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition flex items-center gap-2"
+                    >
+                      <Download className="w-5 h-5" />
+                      Baixar Excel
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto bg-white rounded-lg border">
+                    <table className="w-full text-sm">
+                      <thead className="bg-green-100">
+                        <tr>
+                          <th className="p-2 text-left font-semibold">CNPJ</th>
+                          <th className="p-2 text-center font-semibold">MATRÍCULA</th>
+                          <th className="p-2 text-center font-semibold">CPF_PRIME</th>
+                          <th className="p-2 text-left font-semibold">CARGO</th>
+                          <th className="p-2 text-left font-semibold">COLABORADOR</th>
+                          <th className="p-2 text-center font-semibold">VERBA</th>
+                          <th className="p-2 text-right font-semibold">Soma de TOTAL</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {contabilidadeData.map((row, i) => (
+                          <tr key={i} className="border-b hover:bg-gray-50">
+                            <td className="p-2">{row.cnpj}</td>
+                            <td className="p-2 text-center">{row.matricula}</td>
+                            <td className="p-2 text-center">{row.cpf}</td>
+                            <td className="p-2">{row.cargo}</td>
+                            <td className="p-2">{row.colaborador}</td>
+                            <td className="p-2 text-center">{row.verba}</td>
+                            <td className="p-2 text-right">R$ {row.total.toFixed(2).replace('.', ',')}</td>
+                          </tr>
+                        ))}
+                        <tr className="font-bold bg-green-50 border-t-2 border-green-300">
+                          <td colSpan="6" className="p-2">TOTAL GERAL</td>
+                          <td className="p-2 text-right">
+                            R$ {contabilidadeData.reduce((sum, row) => sum + row.total, 0).toFixed(2).replace('.', ',')}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
         
