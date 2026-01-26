@@ -88,17 +88,24 @@ app.get('/api/premio', async (req, res) => {
   try {
     const { empresa, cnpj, rct, competencia, pagar, coordenador } = req.query;
     
-    if (!empresa || !cnpj || !rct || !competencia || !pagar) {
+    // competencia pode ser string ou array (múltiplas seleções)
+    const competencias = Array.isArray(competencia) ? competencia : (competencia ? [competencia] : []);
+    
+    if (!empresa || !cnpj || !rct || competencias.length === 0 || !pagar) {
       return res.status(400).json({ error: 'Todos os filtros são obrigatórios' });
     }
     
     const pool = await getPool();
+    
+    // Criar placeholders para as competências (IN clause)
+    const competenciaParams = competencias.map((_, i) => `@competencia${i}`).join(', ');
+    
     let query = `
       SELECT * FROM PREMIO_PAGAMENTO
       WHERE EMPRESA = @empresa
         AND CNPJ = @cnpj
         AND RCT = @rct
-        AND COMPETENCIA = @competencia
+        AND COMPETENCIA IN (${competenciaParams})
         AND PAGAR = @pagar
     `;
     
@@ -106,8 +113,12 @@ app.get('/api/premio', async (req, res) => {
       .input('empresa', sql.VarChar, empresa)
       .input('cnpj', sql.VarChar, cnpj)
       .input('rct', sql.VarChar, rct)
-      .input('competencia', sql.VarChar, competencia)
       .input('pagar', sql.VarChar, pagar);
+    
+    // Adicionar cada competência como parâmetro
+    competencias.forEach((comp, i) => {
+      request.input(`competencia${i}`, sql.VarChar, comp);
+    });
     
     if (coordenador) {
       query += ` AND COORDENADOR = @coordenador`;

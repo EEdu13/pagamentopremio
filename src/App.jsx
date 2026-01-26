@@ -32,7 +32,7 @@ export default function App() {
     empresa: '',
     cnpj: '',
     rct: '',
-    competencia: '',
+    competencias: [],
     pagar: '',
     coordenador: ''
   });
@@ -203,7 +203,7 @@ export default function App() {
   };
 
   const generateReports = async () => {
-    if (!filters.empresa || !filters.cnpj || !filters.rct || !filters.competencia || !filters.pagar) {
+    if (!filters.empresa || !filters.cnpj || !filters.rct || filters.competencias.length === 0 || !filters.pagar) {
       alert('Todos os 5 filtros são obrigatórios!');
       return;
     }
@@ -216,9 +216,11 @@ export default function App() {
         empresa: filters.empresa,
         cnpj: filters.cnpj,
         rct: filters.rct,
-        competencia: filters.competencia,
         pagar: filters.pagar
       });
+      
+      // Adicionar todas as competências selecionadas
+      filters.competencias.forEach(comp => params.append('competencia', comp));
       
       if (filters.coordenador) {
         params.append('coordenador', filters.coordenador);
@@ -891,7 +893,7 @@ export default function App() {
   // ============ FUNÇÕES DE CONTABILIDADE ============
 
   const generateContabilidade = async () => {
-    if (!filters.empresa || !filters.cnpj || !filters.competencia || !filters.rct || !filters.pagar) {
+    if (!filters.empresa || !filters.cnpj || filters.competencias.length === 0 || !filters.rct || !filters.pagar) {
       alert('Por favor, preencha todos os filtros obrigatórios (Empresa, CNPJ, Competência, RCT e Pagar)');
       return;
     }
@@ -901,9 +903,13 @@ export default function App() {
       const params = new URLSearchParams({
         empresa: filters.empresa,
         cnpj: filters.cnpj,
-        competencia: filters.competencia,
         rct: filters.rct,
         pagar: filters.pagar
+      });
+
+      // Adicionar cada competência selecionada
+      filters.competencias.forEach(comp => {
+        params.append('competencia', comp);
       });
 
       if (filters.coordenador) {
@@ -1001,7 +1007,11 @@ export default function App() {
     ];
 
     XLSX.utils.book_append_sheet(wb, ws, 'Contabilidade');
-    XLSX.writeFile(wb, `Contabilidade_${filters.competencia}_${filters.cnpj.replace(/[\/\-\.]/g, '')}.xlsx`);
+    
+    // Nome do arquivo: NomeEmpresa_Competencias_CNPJ.xlsx
+    const empresaNome = filters.empresa.replace(/[^a-zA-Z0-9]/g, '_');
+    const competenciasStr = filters.competencias.join('_');
+    XLSX.writeFile(wb, `${empresaNome}_${competenciasStr}_${filters.cnpj.replace(/[\/\-\.]/g, '')}.xlsx`);
   };
 
   // Tela de Login
@@ -1211,17 +1221,24 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">COMPETÊNCIA</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      COMPETÊNCIA {filters.competencias.length > 0 && `(${filters.competencias.length} selecionada${filters.competencias.length > 1 ? 's' : ''})`}
+                    </label>
                     <select
-                      value={filters.competencia}
-                      onChange={(e) => setFilters({...filters, competencia: e.target.value})}
+                      multiple
+                      value={filters.competencias}
+                      onChange={(e) => {
+                        const selected = Array.from(e.target.selectedOptions, option => option.value);
+                        setFilters({...filters, competencias: selected});
+                      }}
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
+                      size={4}
                     >
-                      <option value="">Selecione a competência</option>
                       {filterOptions.competencias.map((comp, i) => (
                         <option key={i} value={comp}>{comp}</option>
                       ))}
                     </select>
+                    <p className="text-xs text-gray-500 mt-1">Segure Ctrl para selecionar várias</p>
                   </div>
 
                   <div>
@@ -1521,17 +1538,24 @@ export default function App() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">COMPETÊNCIA</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          COMPETÊNCIA {filters.competencias.length > 0 && `(${filters.competencias.length} selecionada${filters.competencias.length > 1 ? 's' : ''})`}
+                        </label>
                         <select
-                          value={filters.competencia}
-                          onChange={(e) => setFilters({...filters, competencia: e.target.value})}
+                          multiple
+                          value={filters.competencias}
+                          onChange={(e) => {
+                            const selected = Array.from(e.target.selectedOptions, option => option.value);
+                            setFilters({...filters, competencias: selected});
+                          }}
                           className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                          size={4}
                         >
-                          <option value="">Selecione</option>
                           {filterOptions.competencias.map((comp, i) => (
                             <option key={i} value={comp}>{comp}</option>
                           ))}
                         </select>
+                        <p className="text-xs text-gray-500 mt-1">Segure Ctrl para selecionar várias</p>
                       </div>
 
                       <div>
