@@ -41,6 +41,81 @@ export default function App() {
   const [reports, setReports] = useState([]);
   const [previewReport, setPreviewReport] = useState(null);
   const [apiStatus, setApiStatus] = useState('checking');
+  const [competenciaDropdownOpen, setCompetenciaDropdownOpen] = useState(false);
+
+  // Componente de Dropdown com Checkboxes
+  const CompetenciaDropdown = ({ focusColor = 'indigo' }) => {
+    const toggleCompetencia = (comp) => {
+      const newSelected = filters.competencias.includes(comp)
+        ? filters.competencias.filter(c => c !== comp)
+        : [...filters.competencias, comp];
+      setFilters({...filters, competencias: newSelected});
+    };
+
+    const selectAll = () => {
+      setFilters({...filters, competencias: [...filterOptions.competencias]});
+    };
+
+    const clearAll = () => {
+      setFilters({...filters, competencias: []});
+    };
+
+    return (
+      <div className="relative competencia-dropdown">
+        <button
+          type="button"
+          onClick={() => setCompetenciaDropdownOpen(!competenciaDropdownOpen)}
+          className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-${focusColor}-500 focus:border-transparent bg-white text-left flex justify-between items-center`}
+        >
+          <span className={filters.competencias.length === 0 ? 'text-gray-500' : 'text-gray-900'}>
+            {filters.competencias.length === 0 
+              ? 'Selecione competência(s)' 
+              : filters.competencias.length === 1
+                ? filters.competencias[0]
+                : `${filters.competencias.length} selecionadas`}
+          </span>
+          <svg className={`w-4 h-4 transition-transform ${competenciaDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        
+        {competenciaDropdownOpen && (
+          <div className="absolute z-50 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+            <div className="sticky top-0 bg-gray-100 p-2 border-b flex gap-2">
+              <button
+                type="button"
+                onClick={selectAll}
+                className="text-xs px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
+              >
+                Selecionar Todas
+              </button>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="text-xs px-2 py-1 bg-gray-500 text-white rounded hover:bg-gray-600"
+              >
+                Limpar
+              </button>
+            </div>
+            {filterOptions.competencias.map((comp, i) => (
+              <label
+                key={i}
+                className="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  checked={filters.competencias.includes(comp)}
+                  onChange={() => toggleCompetencia(comp)}
+                  className={`w-4 h-4 text-${focusColor}-600 border-gray-300 rounded focus:ring-${focusColor}-500`}
+                />
+                <span className="ml-2 text-sm text-gray-700">{comp}</span>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // Função de login
   const handleLogin = async (e) => {
@@ -105,6 +180,17 @@ export default function App() {
       }
     };
     loadLogo();
+  }, []);
+
+  // Fechar dropdown quando clicar fora
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.competencia-dropdown')) {
+        setCompetenciaDropdownOpen(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
   // Verificar status da API e carregar filtros
@@ -362,7 +448,7 @@ export default function App() {
     doc.setFont('helvetica', 'bold');
     doc.text('COMPETÊNCIA:', labelX, y);
     doc.setFont('helvetica', 'normal');
-    doc.text(filters.competencia, valueX, y);
+    doc.text(filters.competencias.join(' '), valueX, y);
     y += 7;
     
     // Info do colaborador
@@ -576,7 +662,7 @@ export default function App() {
       doc.text(splitText, pageWidth / 2, footerY, { align: 'center' });
     }
 
-    doc.save(`Premio_${report.nome.replace(/\s/g, '_')}_${filters.competencia}.pdf`);
+    doc.save(`Premio_${report.nome.replace(/\s/g, '_')}_${filters.competencias.join('_')}.pdf`);
   };
 
   const downloadAllPDFs = () => {
@@ -614,7 +700,7 @@ export default function App() {
       doc.setFont('helvetica', 'bold');
       doc.text('COMPETÊNCIA:', labelX, y);
       doc.setFont('helvetica', 'normal');
-      doc.text(filters.competencia, valueX, y);
+      doc.text(filters.competencias.join(' '), valueX, y);
       y += 7;
       
       // Info do colaborador
@@ -829,7 +915,7 @@ export default function App() {
       }
     });
 
-    doc.save(`Premios_${filters.competencia}_Todos.pdf`);
+    doc.save(`Premios_${filters.competencias.join('_')}_Todos.pdf`);
   };
 
   const downloadExcel = (report) => {
@@ -839,7 +925,7 @@ export default function App() {
       [`EMPRESA: ${filters.empresa}`],
       [`CNPJ: ${filters.cnpj}`],
       [`RCT: ${filters.rct}`],
-      [`COMPETÊNCIA: ${filters.competencia}`],
+      [`COMPETÊNCIA: ${filters.competencias.join(' ')}`],
       [`MATRICULA: ${report.matricula}`],
       [`NOME: ${report.nome.toUpperCase()}`],
       [`CARGO: ${report.cargo}`],
@@ -879,7 +965,7 @@ export default function App() {
 
     const ws = XLSX.utils.aoa_to_sheet(wsData);
     XLSX.utils.book_append_sheet(wb, ws, 'Relatório');
-    XLSX.writeFile(wb, `Premio_${report.nome.replace(/\s/g, '_')}_${filters.competencia}.xlsx`);
+    XLSX.writeFile(wb, `Premio_${report.nome.replace(/\s/g, '_')}_${filters.competencias.join('_')}.xlsx`);
   };
 
   const downloadAllExcels = () => {
@@ -1222,23 +1308,9 @@ export default function App() {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      COMPETÊNCIA {filters.competencias.length > 0 && `(${filters.competencias.length} selecionada${filters.competencias.length > 1 ? 's' : ''})`}
+                      COMPETÊNCIA {filters.competencias.length > 0 && `(${filters.competencias.length})`}
                     </label>
-                    <select
-                      multiple
-                      value={filters.competencias}
-                      onChange={(e) => {
-                        const selected = Array.from(e.target.selectedOptions, option => option.value);
-                        setFilters({...filters, competencias: selected});
-                      }}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
-                      size={4}
-                    >
-                      {filterOptions.competencias.map((comp, i) => (
-                        <option key={i} value={comp}>{comp}</option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-gray-500 mt-1">Segure Ctrl para selecionar várias</p>
+                    <CompetenciaDropdown focusColor="indigo" />
                   </div>
 
                   <div>
@@ -1390,7 +1462,7 @@ export default function App() {
                 <div className="bg-gray-100 p-4 rounded-lg mb-4 text-sm">
                   <p><strong>Empresa:</strong> {filters.empresa}</p>
                   <p><strong>CNPJ:</strong> {filters.cnpj}</p>
-                  <p><strong>Competência:</strong> {filters.competencia}</p>
+                  <p><strong>Competência:</strong> {filters.competencias.join(' ')}</p>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -1539,23 +1611,9 @@ export default function App() {
 
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                          COMPETÊNCIA {filters.competencias.length > 0 && `(${filters.competencias.length} selecionada${filters.competencias.length > 1 ? 's' : ''})`}
+                          COMPETÊNCIA {filters.competencias.length > 0 && `(${filters.competencias.length})`}
                         </label>
-                        <select
-                          multiple
-                          value={filters.competencias}
-                          onChange={(e) => {
-                            const selected = Array.from(e.target.selectedOptions, option => option.value);
-                            setFilters({...filters, competencias: selected});
-                          }}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
-                          size={4}
-                        >
-                          {filterOptions.competencias.map((comp, i) => (
-                            <option key={i} value={comp}>{comp}</option>
-                          ))}
-                        </select>
-                        <p className="text-xs text-gray-500 mt-1">Segure Ctrl para selecionar várias</p>
+                        <CompetenciaDropdown focusColor="green" />
                       </div>
 
                       <div>
