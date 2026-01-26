@@ -264,24 +264,32 @@ export default function App() {
     try {
       let date;
       if (typeof dateValue === 'string') {
-        // Se já está no formato ISO ou similar
-        if (dateValue.includes('T')) {
-          date = new Date(dateValue);
-        } else if (dateValue.includes('/')) {
-          // Já está em formato DD/MM/YYYY ou MM/DD/YYYY
+        // Se já está no formato DD/MM/YYYY, retorna direto
+        if (dateValue.includes('/')) {
           return dateValue;
-        } else {
-          date = new Date(dateValue);
         }
+        // Se está no formato ISO (2026-01-16T00:00:00.000Z) ou YYYY-MM-DD
+        if (dateValue.includes('-')) {
+          // Extrair diretamente da string para evitar problemas de timezone
+          const parts = dateValue.split('T')[0].split('-');
+          if (parts.length === 3) {
+            const year = parts[0];
+            const month = parts[1];
+            const day = parts[2];
+            return `${day}/${month}/${year}`;
+          }
+        }
+        date = new Date(dateValue);
       } else {
         date = new Date(dateValue);
       }
       
       if (isNaN(date.getTime())) return String(dateValue);
       
-      const day = String(date.getDate()).padStart(2, '0');
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const year = date.getFullYear();
+      // Usar métodos UTC para evitar problemas de fuso horário
+      const day = String(date.getUTCDate()).padStart(2, '0');
+      const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+      const year = date.getUTCFullYear();
       return `${day}/${month}/${year}`;
     } catch {
       return String(dateValue);
