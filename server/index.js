@@ -141,10 +141,15 @@ app.get('/api/sample', async (req, res) => {
 app.post('/api/login', (req, res) => {
   const { username, password } = req.body;
   
-  const validUser = process.env.LOGIN_USER || 'paulo';
-  const validPassword = process.env.LOGIN_PASSWORD || 'paulo123';
+  // Lista de usuários válidos
+  const validUsers = [
+    { user: process.env.LOGIN_USER || 'paulo', pass: process.env.LOGIN_PASSWORD || 'paulo123' },
+    { user: 'maikeli', pass: 'maikeli123' }
+  ];
   
-  if (username === validUser && password === validPassword) {
+  const isValid = validUsers.some(u => u.user === username && u.pass === password);
+  
+  if (isValid) {
     res.json({ success: true, message: 'Login realizado com sucesso!' });
   } else {
     res.status(401).json({ success: false, message: 'Usuário ou senha inválidos' });

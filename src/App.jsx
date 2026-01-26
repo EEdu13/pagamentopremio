@@ -560,17 +560,19 @@ export default function App() {
     // Assinatura
     doc.text('Assinatura: _____________________________________________', pageWidth / 2 - 20, finalY);
 
-    // Rodapé - SEMPRE no final da página (sem fundo)
-    doc.setFontSize(6);
-    doc.setFont('helvetica', 'italic');
-    doc.setTextColor(80, 80, 80);
-    
-    const disclaimer = 'O pagamento do prêmio de produtividade ocorre mediante o cumprimento da meta gatilho da classe TF; para as classes de liderança (LD) e supervisão (SP), o prêmio está condicionado exclusivamente ao desempenho dos colaboradores sob sua gestão.';
-    
-    const splitText = doc.splitTextToSize(disclaimer, 195);
-    
-    const footerY = pageHeight - 10;
-    doc.text(splitText, pageWidth / 2, footerY, { align: 'center' });
+    // Rodapé - só aparece no modelo novo
+    if (!modeloAntigo) {
+      doc.setFontSize(6);
+      doc.setFont('helvetica', 'italic');
+      doc.setTextColor(80, 80, 80);
+      
+      const disclaimer = 'O pagamento do prêmio de produtividade ocorre mediante o cumprimento da meta gatilho da classe TF; para as classes de liderança (LD) e supervisão (SP), o prêmio está condicionado exclusivamente ao desempenho dos colaboradores sob sua gestão.';
+      
+      const splitText = doc.splitTextToSize(disclaimer, 195);
+      
+      const footerY = pageHeight - 10;
+      doc.text(splitText, pageWidth / 2, footerY, { align: 'center' });
+    }
 
     doc.save(`Premio_${report.nome.replace(/\s/g, '_')}_${filters.competencia}.pdf`);
   };
@@ -810,17 +812,19 @@ export default function App() {
       // Assinatura
       doc.text('Assinatura: _____________________________________________', pageWidth / 2 - 20, finalY);
 
-      // Rodapé (sem fundo)
-      doc.setFontSize(6);
-      doc.setFont('helvetica', 'italic');
-      doc.setTextColor(80, 80, 80);
-      
-      const disclaimer = 'O pagamento do prêmio de produtividade ocorre mediante o cumprimento da meta gatilho da classe TF; para as classes de liderança (LD) e supervisão (SP), o prêmio está condicionado exclusivamente ao desempenho dos colaboradores sob sua gestão.';
-      
-      const splitText = doc.splitTextToSize(disclaimer, 195);
-      
-      const footerY = pageHeight - 10;
-      doc.text(splitText, pageWidth / 2, footerY, { align: 'center' });
+      // Rodapé - só aparece no modelo novo
+      if (!modeloAntigo) {
+        doc.setFontSize(6);
+        doc.setFont('helvetica', 'italic');
+        doc.setTextColor(80, 80, 80);
+        
+        const disclaimer = 'O pagamento do prêmio de produtividade ocorre mediante o cumprimento da meta gatilho da classe TF; para as classes de liderança (LD) e supervisão (SP), o prêmio está condicionado exclusivamente ao desempenho dos colaboradores sob sua gestão.';
+        
+        const splitText = doc.splitTextToSize(disclaimer, 195);
+        
+        const footerY = pageHeight - 10;
+        doc.text(splitText, pageWidth / 2, footerY, { align: 'center' });
+      }
     });
 
     doc.save(`Premios_${filters.competencia}_Todos.pdf`);
