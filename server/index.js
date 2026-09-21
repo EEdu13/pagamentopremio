@@ -156,7 +156,8 @@ app.post('/api/login', (req, res) => {
   const validUsers = [
     { user: process.env.LOGIN_USER || 'paulo', pass: process.env.LOGIN_PASSWORD || 'paulo123' },
     { user: 'maikeli', pass: 'maikeli123' },
-    { user: 'hevelyn', pass: 'hevelyn123' }
+    { user: 'hevelyn', pass: 'hevelyn123' },
+    { user: 'jessica', pass: 'larsil123' }
   ];
   
   const isValid = validUsers.some(u => u.user === username && u.pass === password);
