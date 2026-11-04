@@ -34,17 +34,20 @@ export function opcoes(combos, f, coordenador) {
 }
 
 // Resumo da(s) competência(s): uma linha por empresa/CNPJ/RCT/pagar, somando as competências.
+// Pessoas: soma as coordenações da mesma competência (Toniel 55 + Fábio 53 = 108); entre competências fica a maior.
 export function resumo(base) {
   const m = new Map();
   for (const c of base) {
     const k = [c.empresa, c.cnpj, c.rct, c.pagar].join('|');
-    const o = m.get(k) || { empresa: c.empresa, cnpj: c.cnpj, rct: c.rct, pagar: c.pagar, linhas: 0, pessoas: 0, total: 0 };
+    const o = m.get(k) || { empresa: c.empresa, cnpj: c.cnpj, rct: c.rct, pagar: c.pagar, linhas: 0, total: 0, porComp: new Map() };
     o.linhas += c.linhas;
-    o.pessoas = Math.max(o.pessoas, c.pessoas); // em várias competências é o maior número de uma delas
     o.total += c.total;
+    o.porComp.set(c.competencia, (o.porComp.get(c.competencia) || 0) + c.pessoas);
     m.set(k, o);
   }
-  return [...m.values()].sort((a, b) => a.empresa.localeCompare(b.empresa) || a.rct.localeCompare(b.rct) || a.pagar.localeCompare(b.pagar));
+  return [...m.values()]
+    .map(({ porComp, ...o }) => ({ ...o, pessoas: Math.max(0, ...porComp.values()) }))
+    .sort((a, b) => a.empresa.localeCompare(b.empresa) || a.rct.localeCompare(b.rct) || a.pagar.localeCompare(b.pagar));
 }
 
 // Escolher empresa: se ela tem um CNPJ só, já preenche
