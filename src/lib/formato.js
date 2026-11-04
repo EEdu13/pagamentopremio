@@ -27,6 +27,11 @@ const fmtNum = (casas) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits
 const NUM = { 2: fmtNum(2), 3: fmtNum(3) };
 
 export const brl = (v) => fmtBrl.format(Number(v) || 0);
+// tarifa: 4 casas quando tem mais de 2 (supervisor = total ÷ produção)
+export const brlTarifa = (v) => {
+  const n = Number(v) || 0;
+  return Math.abs(n * 100 - Math.round(n * 100)) > 1e-6 ? `R$ ${num(n, 4)}` : brl(n);
+};
 export const num = (v, casas = 2) => (NUM[casas] || fmtNum(casas)).format(Number(v) || 0);
 export const inteiro = (v) => new Intl.NumberFormat('pt-BR').format(Number(v) || 0);
 

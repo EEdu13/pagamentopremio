@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Eye, FileDown, FileSpreadsheet, FileText, Search, X } from 'lucide-react';
 import { api, paramsDosFiltros } from '../lib/api';
-import { brl, formatDateBR, inteiro, num, semAcento } from '../lib/formato';
+import { brl, brlTarifa, formatDateBR, inteiro, num, semAcento } from '../lib/formato';
 import { filtrosCompletos, REGIONAIS } from '../lib/filtros';
 import { baixarExcelColaborador, baixarExcelTodos, baixarPdf, montarRelatorios, nomePdf } from '../lib/relatorios';
 import { Filtros } from './Filtros';
@@ -217,7 +217,7 @@ function Previa({ r, filtros, aoFechar, pdf, excel, baixando }) {
                   <td className="p-1.5 text-center">{g.metaBatida}</td>
                   <td className="p-1.5 text-right">{num(g.qtde)}</td>
                   <td className="p-1.5 text-center">{g.unPgto}</td>
-                  <td className="p-1.5 text-right">{brl(g.tarifa)}</td>
+                  <td className="p-1.5 text-right">{brlTarifa(g.tarifa)}</td>
                   <td className="p-1.5 text-right">{brl(g.total)}</td>
                 </tr>
               ))}

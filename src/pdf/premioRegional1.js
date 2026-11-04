@@ -114,7 +114,8 @@ export function desenharPremioRegional1(doc, report, ctx) {
     reg.metaBatida || '',
     typeof reg.qtde === 'number' ? reg.qtde.toFixed(2).replace('.', ',') : '0,00',
     reg.unPgto || '',
-    `R$ ${dec(reg.tarifa, 2)}`,
+    // tarifa com mais de 2 casas (supervisor: total ÷ produção) mostra 4
+    `R$ ${dec(reg.tarifa, Math.abs(reg.tarifa * 100 - Math.round(reg.tarifa * 100)) > 1e-6 ? 4 : 2)}`,
     `R$ ${dec(reg.total, 2)}`
   ]);
 
@@ -138,7 +139,7 @@ export function desenharPremioRegional1(doc, report, ctx) {
   const columnStyles = {
     0: { cellWidth: 14 }, // DATA
     1: { cellWidth: 7 }, // PROJ
-    2: { cellWidth: 56, halign: 'left' }, // SERVIÇO
+    2: { cellWidth: 56, halign: 'left', overflow: 'linebreak' }, // SERVIÇO — quebra a linha em vez de cortar com "..."
     3: { cellWidth: 7 }, // MOD
     4: { cellWidth: 15 }, // CLASSE
     5: { cellWidth: 8 }, // CL CALC

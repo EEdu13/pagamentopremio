@@ -105,6 +105,8 @@ const br = (v, casas = 2) => {
 };
 
 const rs = (v) => (numero(v) === null ? '—' : 'R$ ' + br(v, 2));
+// tarifa com mais de 2 casas (supervisor: total ÷ produção) mostra 4, senão quantidade × tarifa não fecha com o total
+const rsTarifa = (v) => (numero(v) === null ? '—' : 'R$ ' + br(v, Math.abs(numero(v) * 100 - Math.round(numero(v) * 100)) > 1e-6 ? 4 : 2));
 
 const inteiroOuDecimal = (v) => {
   const n = numero(v);
@@ -188,7 +190,7 @@ function montarLinhas(linhasBanco) {
         '',
         inteiroOuDecimal(r.DIVIDIDO_POR),
         br(r.QTDE_PGTO, 2),
-        rs(r.TARIFA),
+        rsTarifa(r.TARIFA),
         rs(glosa ? 0 : numero(r.TOTAL) || 0)
       ]
     };
@@ -429,7 +431,18 @@ function tabela(doc, linhas, FS, y0, total, aoNovaPagina) {
         st.halign = 'left';
         return;
       }
-      if (c === I_ATIV) st.halign = 'left';
+      if (c === I_ATIV) {
+        st.halign = 'left';
+        // a célula é desenhada à mão (didDrawCell): a altura da linha sai da mesma quebra, senão o texto encavala
+        const L = linhas[data.row.index];
+        const w = larg[I_ATIV] - pad.left - pad.right;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(FS);
+        const nServ = doc.splitTextToSize(L.celulas[I_ATIV], w).length;
+        doc.setFontSize(FS - 1.3);
+        const nSub = L.sub ? doc.splitTextToSize('  › ' + L.sub, w).length : 0;
+        st.minCellHeight = nServ * lh(FS) + nSub * lh(FS - 1.3) + pad.top + pad.bottom;
+      }
       if (c >= I_CALC_INI && c <= I_CALC_FIM) {
         st.fillColor = COR.CALC_BG;
         st.textColor = COR.CALC_TXT;
