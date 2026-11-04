@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "registrar-iam": "node server/registrar-iam.js"
   },
   "dependencies": {
     "react": "^18.2.0",
@@ -28,5 +29,8 @@
     "postcss": "^8.4.32",
     "tailwindcss": "^3.3.6",
     "vite": "^5.0.8"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
