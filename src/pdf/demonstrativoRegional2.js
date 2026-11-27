@@ -35,17 +35,19 @@ const COR = {
 
 const PW = 210;
 const PH = 297;
-const M = 8;
+const M = 5; // 27/11/2026: margem 8→5 mm para a atividade caber numa linha só
 const W = PW - 2 * M;
 const TOPO = 18; // início do conteúdo (abaixo da faixa de título)
 const LIMITE = PH - 14; // fim da área útil (acima do rodapé)
-const TAMANHOS_FONTE = [6.4, 6.0, 5.6, 5.2, 4.8, 4.4, 4.0];
+const TAMANHOS_FONTE = [6.4, 6.2, 6.0, 5.8, 5.6, 5.2, 4.8, 4.4, 4.0];
+const FONTE_MIN_ATIVIDADE = 5.8; // diminui a letra até aqui para a ATIVIDADE não quebrar linha
+const HORAS_DIA_APOIO = 8; // apoio de operador/motorista gravado por hora (8 × tarifa) → mostrado como 1 unidade × valor do dia
 
 const TEXTO_APOIO_TITULO = 'Linhas de APOIO:';
 const TEXTO_APOIO =
   'a produção e a meta mostradas são da equipe apoiada e servem apenas para verificar a meta-gatilho, condição para o ' +
-  'pagamento do prêmio de apoio. A QTDE PG corresponde às horas de apoio consideradas para o cálculo do prêmio, limitadas ao teto de 8 (oito) ' +
-  'horas por dia previsto na Política, e não se destina ao controle de jornada, que é feito exclusivamente pelo registro de ponto.';
+  'pagamento do prêmio de apoio. A QTDE PG corresponde à unidade de apoio considerada para o cálculo do prêmio (1 unidade por dia de apoio), ' +
+  'conforme a Política, e não se destina ao controle de jornada, que é feito exclusivamente pelo registro de ponto.';
 const RODAPE_LEGAL =
   'Este extrato demonstra o prêmio por desempenho produtivo apurado no período, conforme a Política de Premiação por Desempenho ' +
   'Produtivo vigente. O prêmio é concedido por liberalidade da empresa, somente quando atingida a meta-gatilho da atividade, que ' +
@@ -60,13 +62,14 @@ const LEGENDA = [
   ['META_NAO', 'Meta não batida'],
   ['FORA', 'Fora do programa de prêmio']
 ];
+// 27/11/2026: sem "horas"; **texto** = negrito
 const SIGLAS = [
   ['MOD.', 'Man = manual · Mec = mecanizado'],
-  ['CLASSE', 'PRODUTIVO · APOIO · HORAS'],
-  ['UN', 'ha = hectare · h = hora'],
+  ['CLASSE', 'Produtivo · Apoio'],
+  ['UN', 'ha = hectare · un = unidade · **Participação** (atividade não paga prêmio; só vincula o colaborador ao agrupamento)'],
   ['DIVIDIDO POR', 'nº de colaboradores do agrupamento que dividem o prêmio'],
-  ['QTDE PG', 'quantidade ou horas pagas'],
-  ['VL. UNIT.', 'valor do prêmio por unidade']
+  ['QTDE PG', 'Quantidade de Pagamento'],
+  ['VL. UNIT.', 'Valor unitário']
 ];
 
 const COLUNAS = [
@@ -167,35 +170,59 @@ function montarLinhas(linhasBanco) {
     const glosa = !vazio(r.GLOSA);
     const prodEquipe = numero(r.PRODUCAO_EQUIPE) !== null ? r.PRODUCAO_EQUIPE : r.PRODUCAO;
     const meta = numero(r.META_GATILHO);
+    const total = glosa ? 0 : numero(r.TOTAL) || 0;
+    const classe = maiusculo(r.CLASSE_PREMIO);
+    const un = String(r.UN_PRODUCAO || '').trim();
+    // 27/11/2026 (pedido do Eduardo): igual à tabela de valores unitários da Regional 2
+    //  · "HORAS" (viveiro / atividades gerais, tarifa 0) = Participação: classe Produtivo, sem número nenhum
+    //  · apoio de operador/motorista gravado em hora (8 × tarifa) = 1 unidade × valor do dia (60 / 70)
+    const participacao = classe === 'HORAS' && !total; // com valor, mostra normal (as linhas sempre somam o total)
+    const apoioUn = classe === 'APOIO' && un.toLowerCase() === 'h';
+    const celulas = [
+      dataBR(data),
+      texto(r.PROJETO),
+      texto(r.EQUIPE),
+      texto(r.SERVICO),
+      texto(r.MOD),
+      participacao ? 'Produtivo' : nomeClasse(classe),
+      '',
+      participacao ? 'Participação' : apoioUn ? 'un' : texto(r.UN_PRODUCAO),
+      br(prodEquipe, 3),
+      inteiroOuDecimal(r.N_COLAB),
+      br(r.PROD_POR_COLAB, 3),
+      meta === null || meta === 999 ? '—' : br(meta, 2),
+      '',
+      inteiroOuDecimal(r.DIVIDIDO_POR),
+      br(r.QTDE_PGTO, 2),
+      rsTarifa(r.TARIFA),
+      rs(total)
+    ];
+    if (participacao) {
+      for (let c = I_CALC_INI; c < NC; c++) celulas[c] = c === I_META_B ? '' : '—';
+    } else if (apoioUn) {
+      const qtd = numero(r.QTDE_PGTO);
+      const tarifa = numero(r.TARIFA);
+      celulas[I_QTD] = total && qtd ? inteiroOuDecimal(qtd / HORAS_DIA_APOIO) : '—';
+      celulas[I_UNIT] = total && tarifa ? rsTarifa(tarifa * HORAS_DIA_APOIO) : rs(0);
+    }
     return {
       data,
       sub: vazio(r.ATIVIDADE_APOIADA) ? '' : String(r.ATIVIDADE_APOIADA).trim(),
       tipo: maiusculo(r.TIPO_LINHA),
-      metaBatida: maiusculo(r.META_BATIDA),
+      metaBatida: participacao ? '' : maiusculo(r.META_BATIDA),
       apoio: ehApoio(r),
-      total: glosa ? 0 : numero(r.TOTAL) || 0,
-      celulas: [
-        dataBR(data),
-        texto(r.PROJETO),
-        texto(r.EQUIPE),
-        texto(r.SERVICO),
-        texto(r.MOD),
-        texto(r.CLASSE_PREMIO),
-        '',
-        texto(r.UN_PRODUCAO),
-        br(prodEquipe, 3),
-        inteiroOuDecimal(r.N_COLAB),
-        br(r.PROD_POR_COLAB, 3),
-        meta === null || meta === 999 ? '—' : br(meta, 2),
-        '',
-        inteiroOuDecimal(r.DIVIDIDO_POR),
-        br(r.QTDE_PGTO, 2),
-        rsTarifa(r.TARIFA),
-        rs(glosa ? 0 : numero(r.TOTAL) || 0)
-      ]
+      total,
+      celulas
     };
   });
 }
+
+// classe com só a primeira letra maiúscula (PRODUTIVO → Produtivo)
+const nomeClasse = (c) => {
+  if (!c) return '—';
+  const m = { LIDER: 'Líder', 'LÍDER': 'Líder' };
+  return m[c] || c.charAt(0) + c.slice(1).toLowerCase();
+};
 
 // ── primitivas ───────────────────────────────────────────────────────────────
 
@@ -338,31 +365,48 @@ function ficha(doc, pessoa, ctx, y0) {
 
 // ── tabela principal ─────────────────────────────────────────────────────────
 
+const PAD_CEL = 1.5; // pt (27/11/2026: era 1.8)
+
+// Larguras pelo conteúdo. 27/11/2026: a ATIVIDADE fica com a sobra (quebra linha só se não couber); nenhuma coluna fica
+// mais estreita que o título e as de texto (até UN) não encolhem. Devolve também se a atividade coube numa linha só.
 function larguras(doc, linhas, FS, totalTexto) {
-  const PAD = 1.8;
+  const piso = [];
   const larg = COLUNAS.map((cab, c) => {
     const wCab = Math.max(...cab.split('\n').map((t) => medir(doc, t, 'bold', FS - 1)));
     const estilo = c === I_TOT || c === I_QTD ? 'bold' : 'normal';
     let wCont = Math.max(0, ...linhas.map((L) => medir(doc, L.celulas[c], estilo, c === I_QTD ? FS + 0.3 : FS)));
     if (c === I_REAL || c === I_META_B) wCont = 9 * PT;
-    if (c === I_TOT) wCont = Math.max(wCont, medir(doc, totalTexto, 'bold', 8)) + 4 * PT;
-    return Math.max(wCab, wCont) + (2 * PAD + 2) * PT;
+    if (c === I_TOT) wCont = Math.max(wCont, medir(doc, totalTexto, 'bold', 8)) + 1 * PT;
+    const w = Math.max(wCab, wCont) + (2 * PAD_CEL + 0.6) * PT;
+    piso.push(c < I_CALC_INI ? w : wCab + (2 * PAD_CEL + 0.6) * PT);
+    return w;
   });
-  const sobra = W - (larg.reduce((a, b) => a + b, 0) - larg[I_ATIV]);
-  larg[I_ATIV] = Math.max(sobra, 34);
+  const ideal = larg[I_ATIV];
+  const sobra = W - (larg.reduce((a, b) => a + b, 0) - ideal);
+  larg[I_ATIV] = Math.max(sobra, 22);
   const soma = larg.reduce((a, b) => a + b, 0);
   if (soma > W) {
-    // não coube: encolhe só as colunas numéricas, nunca DATA e ATIVIDADE
-    const fixo = larg[0] + larg[I_ATIV];
-    const k = (W - fixo) / (soma - fixo);
-    return larg.map((x, c) => (c === 0 || c === I_ATIV ? x : x * k));
+    // último recurso: encolhe só o que passa do título nas colunas de números
+    const folga = larg.map((x, c) => (c === 0 || c === I_ATIV ? 0 : Math.max(x - piso[c], 0)));
+    const totalFolga = folga.reduce((a, b) => a + b, 0);
+    const corte = Math.min(soma - W, totalFolga);
+    if (totalFolga) larg.forEach((x, c) => (larg[c] = x - (corte * folga[c]) / totalFolga));
+    // ainda não coube (atividade no mínimo e textos longos): encolhe tudo proporcionalmente, menos DATA e ATIVIDADE
+    const soma2 = larg.reduce((a, b) => a + b, 0);
+    if (soma2 > W + 0.01) {
+      const fixo = larg[0] + larg[I_ATIV];
+      const k = (W - fixo) / (soma2 - fixo);
+      larg.forEach((x, c) => (larg[c] = c === 0 || c === I_ATIV ? x : x * k));
+    }
   }
+  larg.atividadeCabe = sobra >= ideal;
   return larg;
 }
 
 function tabela(doc, linhas, FS, y0, total, aoNovaPagina) {
   const totalTexto = rs(total);
   const larg = larguras(doc, linhas, FS, totalTexto);
+  doc.__atividadeCabe = larg.atividadeCabe;
   const columnStyles = {};
   larg.forEach((w, c) => {
     columnStyles[c] = { cellWidth: w };
@@ -380,7 +424,7 @@ function tabela(doc, linhas, FS, y0, total, aoNovaPagina) {
   body.push([{ content: 'TOTAL A PAGAR', colSpan: NC - 1 }, { content: totalTexto }]);
   const iTotal = body.length - 1;
 
-  const pad = { top: 1.4 * PT, bottom: 1.6 * PT, left: 1.8 * PT, right: 1.8 * PT };
+  const pad = { top: 1.4 * PT, bottom: 1.6 * PT, left: PAD_CEL * PT, right: PAD_CEL * PT };
   const lh = (fs) => fs * 1.15 * PT;
 
   autoTable(doc, {
@@ -431,6 +475,8 @@ function tabela(doc, linhas, FS, y0, total, aoNovaPagina) {
         st.halign = 'left';
         return;
       }
+      // 27/11/2026: textos à esquerda, valores à direita (ícones são desenhados centralizados)
+      st.halign = c < I_CALC_INI ? (c === I_REAL ? 'center' : 'left') : c === I_META_B ? 'center' : 'right';
       if (c === I_ATIV) {
         st.halign = 'left';
         // a célula é desenhada à mão (didDrawCell): a altura da linha sai da mesma quebra, senão o texto encavala
@@ -532,7 +578,9 @@ function textoCentral(doc, t, cx, cy, fs, cor) {
 function quadro(doc, titulo, itens, x, y0, larguraTotal, w1, FS, icones) {
   const fs = FS - 0.2;
   const pad = { top: 1.6 * PT, bottom: 1.8 * PT, left: 4 * PT, right: 2 * PT };
-  const body = [[{ content: titulo, colSpan: 2 }], ...itens.map(([a, b]) => [icones ? '' : a, b])];
+  // **texto** = negrito: o autoTable mede o texto sem as marcas e a célula é desenhada à mão (desenharRico)
+  const body = [[{ content: titulo, colSpan: 2 }], ...itens.map(([a, b]) => [icones ? '' : a, b.replace(/\*\*/g, '')])];
+  const rico = (data) => data.section === 'body' && data.row.index > 0 && data.column.index === 1 && itens[data.row.index - 1][1].includes('**');
   autoTable(doc, {
     startY: y0,
     body,
@@ -554,6 +602,11 @@ function quadro(doc, titulo, itens, x, y0, larguraTotal, w1, FS, icones) {
     columnStyles: { 0: { cellWidth: w1 }, 1: { cellWidth: larguraTotal - w1 } },
     didParseCell: (data) => {
       const st = data.cell.styles;
+      if (rico(data)) {
+        // altura pela quebra com o negrito (mais largo que o texto que o autoTable mediu)
+        const n = quebrarRico(doc, itens[data.row.index - 1][1], larguraTotal - w1 - pad.left - pad.right, fs).length;
+        st.minCellHeight = n * fs * 1.15 * PT + pad.top + pad.bottom;
+      }
       if (data.row.index === 0) {
         st.fillColor = COR.PRIM;
         st.textColor = COR.BRANCO;
@@ -563,8 +616,12 @@ function quadro(doc, titulo, itens, x, y0, larguraTotal, w1, FS, icones) {
         st.textColor = COR.PRIM;
       }
     },
+    willDrawCell: (data) => {
+      if (rico(data)) data.cell.text = [];
+    },
     didDrawCell: (data) => {
       const cell = data.cell;
+      if (rico(data)) desenharRico(doc, itens[data.row.index - 1][1], cell, pad, fs);
       doc.setDrawColor(COR.BORDA);
       doc.setLineWidth(0.3 * PT);
       if (data.row.index > 0) doc.line(cell.x, cell.y + cell.height, cell.x + cell.width, cell.y + cell.height);
@@ -580,10 +637,50 @@ function quadro(doc, titulo, itens, x, y0, larguraTotal, w1, FS, icones) {
   return yf;
 }
 
+// Texto com trechos em negrito (**assim**), quebrado na largura da célula e centralizado na vertical
+function quebrarRico(doc, bruto, largura, fs) {
+  const palavras = [];
+  bruto.split('**').forEach((trecho, i) => {
+    trecho.split(/\s+/).filter(Boolean).forEach((t) => palavras.push({ t, negrito: i % 2 === 1 }));
+  });
+  const espaco = medir(doc, ' ', 'normal', fs);
+  const linhas = [[]];
+  let usado = 0;
+  for (const p of palavras) {
+    const w = medir(doc, p.t, p.negrito ? 'bold' : 'normal', fs);
+    if (usado && usado + espaco + w > largura) {
+      linhas.push([]);
+      usado = 0;
+    }
+    usado += (usado ? espaco : 0) + w;
+    linhas[linhas.length - 1].push({ ...p, w });
+  }
+  return linhas;
+}
+
+function desenharRico(doc, bruto, cell, pad, fs) {
+  const linhas = quebrarRico(doc, bruto, cell.width - pad.left - pad.right, fs);
+  const espaco = medir(doc, ' ', 'normal', fs);
+  const lh = fs * 1.15 * PT;
+  let y = cell.y + (cell.height - linhas.length * lh) / 2 + lh / 2;
+  doc.setTextColor(COR.NOTA);
+  doc.setFontSize(fs);
+  for (const linha of linhas) {
+    let x = cell.x + pad.left;
+    for (const p of linha) {
+      doc.setFont('helvetica', p.negrito ? 'bold' : 'normal');
+      doc.text(p.t, x, y, { baseline: 'middle' });
+      x += p.w + espaco;
+    }
+    y += lh;
+  }
+}
+
 // altura aproximada do bloco de legenda (para decidir se precisa de página nova antes de desenhar)
 function alturaLegenda(FS) {
   const linha = (FS - 0.2) * 1.15 * PT + 3.4 * PT;
-  return linha * (LEGENDA.length + 2) + 2;
+  // 27/11/2026: SIGLAS ficou maior que a LEGENDA (UN quebra em 2 linhas) → conta o maior quadro
+  return linha * (Math.max(LEGENDA.length, SIGLAS.length + 1) + 2) + 2;
 }
 
 // ── uma pessoa ───────────────────────────────────────────────────────────────
@@ -706,12 +803,13 @@ function contexto(pessoa, ctx) {
   };
 }
 
-// Escolhe a maior letra em que a pessoa cabe numa página só (testa num documento rascunho)
+// Escolhe a maior letra em que a pessoa cabe numa página só (testa num documento rascunho).
+// 27/11/2026: também diminui (até FONTE_MIN_ATIVIDADE) para a ATIVIDADE caber numa linha só.
 function escolherFonte(pessoa, c) {
   for (const FS of TAMANHOS_FONTE) {
     const rascunho = new jsPDF('portrait', 'mm', 'a4');
     desenharPessoa(rascunho, pessoa, c, FS);
-    if (rascunho.getNumberOfPages() === 1) return FS;
+    if (rascunho.getNumberOfPages() === 1 && (rascunho.__atividadeCabe || FS <= FONTE_MIN_ATIVIDADE)) return FS;
   }
   return TAMANHOS_FONTE[TAMANHOS_FONTE.length - 1];
 }
